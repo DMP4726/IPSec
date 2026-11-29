@@ -1,0 +1,39 @@
+{
+  "StackId": "SecTunnel-dev-Observability",
+  "Description": "SecTunnel - Security Audit Dashboard & Alarms cho Thực nghiệm E1, E2, E3",
+  "Tags": {
+    "project": "sectunnel-ipsec",
+    "stage": "dev"
+  },
+  "Resources": {
+    "DashboardWidgets": [
+      "E1_CryptoThroughput_MBps_Gbps",
+      "E1_EncapsulationOverhead_Bytes",
+      "E2_MakeBeforeBreak_Rekey_ZeroLoss",
+      "E2_DPD_Reconciler_RepairedTunnels",
+      "E3_AntiReplay_SlidingWindow_Drops",
+      "E3_ICV_Integrity_Mismatch_Drops",
+      "E3_IKEv2_StatelessCookie_DoS_Shield"
+    ],
+    "SecurityAlarms": [
+      {
+        "AlarmName": "HighReplayAttackRate",
+        "Metric": "replay_blocked",
+        "Threshold": 1
+      },
+      {
+        "AlarmName": "CryptographicICVMismatch",
+        "Metric": "icv_failed",
+        "Threshold": 1
+      },
+      {
+        "AlarmName": "DPDPeerUnreachable",
+        "Metric": "dpd_timeout_count",
+        "Threshold": 3
+      }
+    ]
+  },
+  "Outputs": {
+    "DashboardName": "SecTunnel-IPSec-Security-Observability"
+  }
+}

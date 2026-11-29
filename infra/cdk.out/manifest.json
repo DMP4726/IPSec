@@ -1,0 +1,174 @@
+{
+  "version": "1.1.0",
+  "stacks": {
+    "SecTunnel-dev-Topology": {
+      "StackId": "SecTunnel-dev-Topology",
+      "Description": "SecTunnel - Intranet LAN A/B, WAN Link, NAT-T 4500, MTU & TCP MSS Clamping",
+      "Tags": {
+        "project": "sectunnel-ipsec",
+        "stage": "dev"
+      },
+      "Resources": {
+        "IntranetLanA": {
+          "CidrBlock": "192.168.1.0/24",
+          "GatewayLanIp": "192.168.1.1"
+        },
+        "IntranetLanB": {
+          "CidrBlock": "192.168.2.0/24",
+          "GatewayLanIp": "192.168.2.1"
+        },
+        "UntrustedWanLink": {
+          "GatewayR1WanIp": "203.0.113.1",
+          "GatewayR2WanIp": "203.0.113.6",
+          "PathMtuBytes": 1500,
+          "TcpMssClampingBytes": 1360,
+          "NatTraversalPort": 4500
+        },
+        "VirtualTunnelInterface": {
+          "InterfaceName": "Tunnel100 / st0.0",
+          "LocalVtiCidr": "10.255.255.1/30",
+          "RemoteVtiIp": "10.255.255.2"
+        }
+      },
+      "Outputs": {
+        "GatewayR1Wan": "203.0.113.1",
+        "GatewayR2Wan": "203.0.113.6",
+        "EffectiveTunnelMtu": 1420
+      }
+    },
+    "SecTunnel-dev-CryptoPKI": {
+      "StackId": "SecTunnel-dev-CryptoPKI",
+      "Description": "SecTunnel - IKEv2 Proposal, DH Group 14 (2048-bit), AES-256-GCM AEAD, Stateless Cookie",
+      "Tags": {
+        "project": "sectunnel-ipsec",
+        "stage": "dev"
+      },
+      "Resources": {
+        "IKEv2Proposal": {
+          "Version": "IKEv2 (RFC 7296)",
+          "Encryption": "aes-256-gcm",
+          "PRF": "PRF_HMAC_SHA384",
+          "DiffieHellmanGroup": "Group 14 (2048-bit MODP - RFC 3526)",
+          "StatelessCookieThreshold": 10
+        },
+        "ESPTransformSet": {
+          "PrimaryAEAD": "AES-256-GCM (RFC 4106 - 128-bit ICV Tag)",
+          "FallbackAEAD": "ChaCha20-Poly1305 (RFC 7634)",
+          "LegacyComparison": "AES-256-CBC + HMAC-SHA256-128 (RFC 3602 / RFC 4868)",
+          "AntiReplayWindowBits": 64,
+          "PerfectForwardSecrecyGroup": 14,
+          "SoftLifetimeSeconds": 28800,
+          "HardLifetimeSeconds": 36000
+        }
+      },
+      "Outputs": {
+        "PrimaryCipherSuite": "aes-256-gcm",
+        "AntiReplayWindowSize": 64
+      }
+    },
+    "SecTunnel-dev-PolicySPD": {
+      "StackId": "SecTunnel-dev-PolicySPD",
+      "Description": "SecTunnel - Security Policy Database (5-Tuple Selectors: PROTECT, BYPASS, DISCARD)",
+      "Tags": {
+        "project": "sectunnel-ipsec",
+        "stage": "dev"
+      },
+      "Resources": {
+        "SPDRules": [
+          {
+            "RuleId": "SPD-10-PROTECT-INTRANET",
+            "Priority": 10,
+            "Action": "PROTECT",
+            "SrcSubnet": "192.168.1.0/24",
+            "DstSubnet": "192.168.2.0/24",
+            "Protocol": "ANY"
+          },
+          {
+            "RuleId": "SPD-20-DISCARD-BLACKLIST",
+            "Priority": 20,
+            "Action": "DISCARD",
+            "SrcSubnet": "192.168.1.0/24",
+            "DstSubnet": "198.51.100.250/32",
+            "Protocol": "ANY"
+          },
+          {
+            "RuleId": "SPD-100-BYPASS-PUBLIC-INTERNET",
+            "Priority": 100,
+            "Action": "BYPASS",
+            "SrcSubnet": "0.0.0.0/0",
+            "DstSubnet": "0.0.0.0/0",
+            "Protocol": "ANY"
+          }
+        ]
+      },
+      "Outputs": {
+        "TotalSPDRules": 3
+      }
+    },
+    "SecTunnel-dev-GatewayDaemon": {
+      "StackId": "SecTunnel-dev-GatewayDaemon",
+      "Description": "SecTunnel - Event-Driven Daemons & Multi-Vendor Config Compiler (5 Platforms)",
+      "Tags": {
+        "project": "sectunnel-ipsec",
+        "stage": "dev"
+      },
+      "Resources": {
+        "Daemons": [
+          "pipeline.daemons.ike_negotiator.handler",
+          "pipeline.daemons.esp_processor.handler",
+          "pipeline.daemons.rekey_reconciler.handler",
+          "pipeline.daemons.security_auditor.handler"
+        ],
+        "SupportedVendors": [
+          "Cisco IOS-XE VTI",
+          "Juniper JunOS SRX",
+          "Fortinet FortiGate FortiOS",
+          "Linux StrongSwan swanctl",
+          "Linux Kernel Native XFRM"
+        ]
+      },
+      "Outputs": {
+        "VendorConfigsCount": 5
+      }
+    },
+    "SecTunnel-dev-Observability": {
+      "StackId": "SecTunnel-dev-Observability",
+      "Description": "SecTunnel - Security Audit Dashboard & Alarms cho Thực nghiệm E1, E2, E3",
+      "Tags": {
+        "project": "sectunnel-ipsec",
+        "stage": "dev"
+      },
+      "Resources": {
+        "DashboardWidgets": [
+          "E1_CryptoThroughput_MBps_Gbps",
+          "E1_EncapsulationOverhead_Bytes",
+          "E2_MakeBeforeBreak_Rekey_ZeroLoss",
+          "E2_DPD_Reconciler_RepairedTunnels",
+          "E3_AntiReplay_SlidingWindow_Drops",
+          "E3_ICV_Integrity_Mismatch_Drops",
+          "E3_IKEv2_StatelessCookie_DoS_Shield"
+        ],
+        "SecurityAlarms": [
+          {
+            "AlarmName": "HighReplayAttackRate",
+            "Metric": "replay_blocked",
+            "Threshold": 1
+          },
+          {
+            "AlarmName": "CryptographicICVMismatch",
+            "Metric": "icv_failed",
+            "Threshold": 1
+          },
+          {
+            "AlarmName": "DPDPeerUnreachable",
+            "Metric": "dpd_timeout_count",
+            "Threshold": 3
+          }
+        ]
+      },
+      "Outputs": {
+        "DashboardName": "SecTunnel-IPSec-Security-Observability"
+      }
+    }
+  }
+}

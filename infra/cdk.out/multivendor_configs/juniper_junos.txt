@@ -1,0 +1,24 @@
+# ==================================================================
+# JUNIPER JUNOS SRX ROUTE-BASED IPSEC VPN (st0.0)
+# ==================================================================
+set security ike proposal IKE-PROP-ENT authentication-method pre-shared-keys
+set security ike proposal IKE-PROP-ENT dh-group group14
+set security ike proposal IKE-PROP-ENT encryption-algorithm aes-256-gcm
+set security ike policy IKE-POL-ENT mode main
+set security ike policy IKE-POL-ENT proposals IKE-PROP-ENT
+set security ike policy IKE-POL-ENT pre-shared-key ascii-text "EnterpriseSecureKey_2026!GlobalDefense"
+set security ike gateway GW-REMOTE ike-policy IKE-POL-ENT
+set security ike gateway GW-REMOTE address 203.0.113.6
+set security ike gateway GW-REMOTE external-interface ge-0/0/0.0
+set security ike gateway GW-REMOTE version v2-only
+set security ike gateway GW-REMOTE dead-peer-detection interval 10 threshold 3
+set security ipsec proposal IPSEC-PROP-ENT protocol esp
+set security ipsec proposal IPSEC-PROP-ENT encryption-algorithm aes-256-gcm
+set security ipsec policy IPSEC-POL-ENT perfect-forward-secrecy keys group14
+set security ipsec policy IPSEC-POL-ENT proposals IPSEC-PROP-ENT
+set security ipsec vpn VPN-REMOTE bind-interface st0.0
+set security ipsec vpn VPN-REMOTE ike gateway GW-REMOTE
+set security ipsec vpn VPN-REMOTE ike ipsec-policy IPSEC-POL-ENT
+set interfaces st0.0 family inet address 10.255.255.1/30
+set interfaces st0.0 family inet mtu 1420
+set routing-options static route 192.168.2.0/24 next-hop st0.0

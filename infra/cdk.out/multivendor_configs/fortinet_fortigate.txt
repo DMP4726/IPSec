@@ -1,0 +1,26 @@
+# ==================================================================
+# FORTINET FORTIGATE FORTIOS CLI (IKEv2 Phase1/Phase2)
+# ==================================================================
+config vpn ipsec phase1-interface
+    edit "SECTUNNEL_P1"
+        set interface "wan1"
+        set ike-version 2
+        set proposal aes256gcm
+        set dhgrp 14
+        set remote-gw 203.0.113.6
+        set psksecret "EnterpriseSecureKey_2026!GlobalDefense"
+        set dpd on-idle
+        set dpd-retryinterval 10
+    next
+end
+config vpn ipsec phase2-interface
+    edit "SECTUNNEL_P2"
+        set phase1name "SECTUNNEL_P1"
+        set proposal aes256gcm
+        set pfs enable
+        set dhgrp 14
+        set replay enable
+        set src-subnet 192.168.1.0/24
+        set dst-subnet 192.168.2.0/24
+    next
+end

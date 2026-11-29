@@ -1,0 +1,52 @@
+! ==================================================================
+! CISCO IOS-XE ROUTE-BASED IPSEC VTI (RFC 7296 / RFC 4303 / RFC 4106)
+! Gateway: Local 203.0.113.1 <---> Remote 203.0.113.6
+! ==================================================================
+crypto ikev2 proposal SECTUNNEL-IKEV2-PROP
+ encryption aes-256-gcm
+ prf sha384
+ group 14
+exit
+!
+crypto ikev2 policy SECTUNNEL-IKEV2-POL
+ proposal SECTUNNEL-IKEV2-PROP
+exit
+!
+crypto ikev2 keyring SECTUNNEL-KEYRING
+ peer REMOTE-BRANCH-GW
+  address 203.0.113.6
+  pre-shared-key EnterpriseSecureKey_2026!GlobalDefense
+ exit
+exit
+!
+crypto ikev2 profile SECTUNNEL-IKEV2-PROF
+ match identity remote address 203.0.113.6 255.255.255.255
+ identity local address 203.0.113.1
+ authentication remote pre-share
+ authentication local pre-share
+ keyring local SECTUNNEL-KEYRING
+ dpd 10 30 periodic
+exit
+!
+crypto ipsec transform-set TS-SECTUNNEL esp-gcm 256
+ mode tunnel
+exit
+!
+crypto ipsec profile SECTUNNEL-VTI-PROF
+ set transform-set TS-SECTUNNEL
+ set ikev2-profile SECTUNNEL-IKEV2-PROF
+ set pfs group14
+ set security-association replay window-size 64
+exit
+!
+interface Tunnel100
+ description SecTunnel IPsec VTI to Remote Branch
+ ip address 10.255.255.1 255.255.255.252
+ ip tcp adjust-mss 1360
+ tunnel source 203.0.113.1
+ tunnel mode ipsec ipv4
+ tunnel destination 203.0.113.6
+ tunnel protection ipsec profile SECTUNNEL-VTI-PROF
+exit
+!
+ip route 192.168.2.0 255.255.255.0 Tunnel100

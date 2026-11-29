@@ -1,0 +1,39 @@
+{
+  "StackId": "SecTunnel-dev-PolicySPD",
+  "Description": "SecTunnel - Security Policy Database (5-Tuple Selectors: PROTECT, BYPASS, DISCARD)",
+  "Tags": {
+    "project": "sectunnel-ipsec",
+    "stage": "dev"
+  },
+  "Resources": {
+    "SPDRules": [
+      {
+        "RuleId": "SPD-10-PROTECT-INTRANET",
+        "Priority": 10,
+        "Action": "PROTECT",
+        "SrcSubnet": "192.168.1.0/24",
+        "DstSubnet": "192.168.2.0/24",
+        "Protocol": "ANY"
+      },
+      {
+        "RuleId": "SPD-20-DISCARD-BLACKLIST",
+        "Priority": 20,
+        "Action": "DISCARD",
+        "SrcSubnet": "192.168.1.0/24",
+        "DstSubnet": "198.51.100.250/32",
+        "Protocol": "ANY"
+      },
+      {
+        "RuleId": "SPD-100-BYPASS-PUBLIC-INTERNET",
+        "Priority": 100,
+        "Action": "BYPASS",
+        "SrcSubnet": "0.0.0.0/0",
+        "DstSubnet": "0.0.0.0/0",
+        "Protocol": "ANY"
+      }
+    ]
+  },
+  "Outputs": {
+    "TotalSPDRules": 3
+  }
+}

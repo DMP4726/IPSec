@@ -1,0 +1,251 @@
+[
+  {
+    "index": 1,
+    "timestamp": "1793589858.567260",
+    "raw_length": 72,
+    "layers": {
+      "ethernet": {
+        "src_mac": "00:11:22:33:44:55",
+        "dst_mac": "66:77:88:99:aa:bb",
+        "eth_type": "0x0800 (IPv4)"
+      },
+      "ipv4": {
+        "version": 4,
+        "ihl": 20,
+        "total_len": 58,
+        "identification": "0x03e9",
+        "df_bit": true,
+        "mf_bit": false,
+        "frag_offset": 0,
+        "ttl": 64,
+        "protocol": "ICMP (1)",
+        "checksum": "0xb1c1",
+        "src_ip": "192.168.1.100",
+        "dst_ip": "192.168.2.100"
+      },
+      "icmp": {
+        "type": "8 (Echo Request (Ping))",
+        "code": 0,
+        "checksum": "0x3459",
+        "payload_preview": "\u00124\u0000\u0001UNENCRYPTED_PING_MESSAGE"
+      }
+    }
+  },
+  {
+    "index": 2,
+    "timestamp": "1793589858.617260",
+    "raw_length": 72,
+    "layers": {
+      "ethernet": {
+        "src_mac": "00:11:22:33:44:55",
+        "dst_mac": "66:77:88:99:aa:bb",
+        "eth_type": "0x0800 (IPv4)"
+      },
+      "ipv4": {
+        "version": 4,
+        "ihl": 20,
+        "total_len": 58,
+        "identification": "0x03e9",
+        "df_bit": true,
+        "mf_bit": false,
+        "frag_offset": 0,
+        "ttl": 64,
+        "protocol": "ICMP (1)",
+        "checksum": "0xb1c1",
+        "src_ip": "192.168.1.100",
+        "dst_ip": "192.168.2.100"
+      },
+      "icmp": {
+        "type": "8 (Echo Request (Ping))",
+        "code": 0,
+        "checksum": "0x3457",
+        "payload_preview": "\u00124\u0000\u0002UNENCRYPTED_PING_MESSAGE"
+      }
+    }
+  },
+  {
+    "index": 3,
+    "timestamp": "1793589858.667260",
+    "raw_length": 154,
+    "layers": {
+      "ethernet": {
+        "src_mac": "00:11:22:33:44:55",
+        "dst_mac": "66:77:88:99:aa:bb",
+        "eth_type": "0x0800 (IPv4)"
+      },
+      "ipv4": {
+        "version": 4,
+        "ihl": 20,
+        "total_len": 140,
+        "identification": "0x03e9",
+        "df_bit": true,
+        "mf_bit": false,
+        "frag_offset": 0,
+        "ttl": 64,
+        "protocol": "IPsec ESP (50)",
+        "checksum": "0xbe4e",
+        "src_ip": "203.0.113.1",
+        "dst_ip": "203.0.113.6"
+      },
+      "esp": {
+        "spi": "0xC3B84E21 (3283635745)",
+        "seq_num": 1,
+        "anti_replay_verdict": "ACCEPT (Khởi tạo Cửa sổ trượt)",
+        "raw_esp_len": 120,
+        "iv_hex": "8954FAE47128810584A9088F0BA89B8F",
+        "ciphertext_len": 80,
+        "ciphertext_preview": "D57C8778B29A8F19FC73000DFBE5E317...",
+        "icv_hex": "5881A75A39305E3D309E985D9EC8D1EE",
+        "icv_bits": 128
+      }
+    }
+  },
+  {
+    "index": 4,
+    "timestamp": "1793589858.717260",
+    "raw_length": 154,
+    "layers": {
+      "ethernet": {
+        "src_mac": "00:11:22:33:44:55",
+        "dst_mac": "66:77:88:99:aa:bb",
+        "eth_type": "0x0800 (IPv4)"
+      },
+      "ipv4": {
+        "version": 4,
+        "ihl": 20,
+        "total_len": 140,
+        "identification": "0x03e9",
+        "df_bit": true,
+        "mf_bit": false,
+        "frag_offset": 0,
+        "ttl": 64,
+        "protocol": "IPsec ESP (50)",
+        "checksum": "0xbe4e",
+        "src_ip": "203.0.113.1",
+        "dst_ip": "203.0.113.6"
+      },
+      "esp": {
+        "spi": "0xC3B84E21 (3283635745)",
+        "seq_num": 2,
+        "anti_replay_verdict": "ACCEPT (Gói mới, tịnh tiến cửa sổ tới seq=2)",
+        "raw_esp_len": 120,
+        "iv_hex": "185AD532A513510936BBA6DEEF57F0B1",
+        "ciphertext_len": 80,
+        "ciphertext_preview": "C04C78447EDABC6AADA04C4C5158C3DF...",
+        "icv_hex": "48470DCC7EE5A6E0FBF9A27406778AC3",
+        "icv_bits": 128
+      }
+    }
+  },
+  {
+    "index": 5,
+    "timestamp": "1793589858.767260",
+    "raw_length": 154,
+    "layers": {
+      "ethernet": {
+        "src_mac": "00:11:22:33:44:55",
+        "dst_mac": "66:77:88:99:aa:bb",
+        "eth_type": "0x0800 (IPv4)"
+      },
+      "ipv4": {
+        "version": 4,
+        "ihl": 20,
+        "total_len": 140,
+        "identification": "0x03e9",
+        "df_bit": true,
+        "mf_bit": false,
+        "frag_offset": 0,
+        "ttl": 64,
+        "protocol": "IPsec ESP (50)",
+        "checksum": "0xbe4e",
+        "src_ip": "203.0.113.1",
+        "dst_ip": "203.0.113.6"
+      },
+      "esp": {
+        "spi": "0xC3B84E21 (3283635745)",
+        "seq_num": 3,
+        "anti_replay_verdict": "ACCEPT (Gói mới, tịnh tiến cửa sổ tới seq=3)",
+        "raw_esp_len": 120,
+        "iv_hex": "E2514D795CB33A0408A4C1C1F9EECFD3",
+        "ciphertext_len": 80,
+        "ciphertext_preview": "D5956D315E2D3D30C56043C82C264F0C...",
+        "icv_hex": "C47A677B77332410F4F3C2FE8215A496",
+        "icv_bits": 128
+      }
+    }
+  },
+  {
+    "index": 6,
+    "timestamp": "1793589858.817260",
+    "raw_length": 154,
+    "layers": {
+      "ethernet": {
+        "src_mac": "00:11:22:33:44:55",
+        "dst_mac": "66:77:88:99:aa:bb",
+        "eth_type": "0x0800 (IPv4)"
+      },
+      "ipv4": {
+        "version": 4,
+        "ihl": 20,
+        "total_len": 140,
+        "identification": "0x03e9",
+        "df_bit": true,
+        "mf_bit": false,
+        "frag_offset": 0,
+        "ttl": 64,
+        "protocol": "IPsec ESP (50)",
+        "checksum": "0xbe4e",
+        "src_ip": "203.0.113.1",
+        "dst_ip": "203.0.113.6"
+      },
+      "esp": {
+        "spi": "0xC3B84E21 (3283635745)",
+        "seq_num": 4,
+        "anti_replay_verdict": "ACCEPT (Gói mới, tịnh tiến cửa sổ tới seq=4)",
+        "raw_esp_len": 120,
+        "iv_hex": "2585146E55F51F5097B94A2526604917",
+        "ciphertext_len": 80,
+        "ciphertext_preview": "4901B92C0AFC8DB431F5B5039FAFD8F0...",
+        "icv_hex": "25801907BDD7D0892F5F1CB4136E9ECB",
+        "icv_bits": 128
+      }
+    }
+  },
+  {
+    "index": 7,
+    "timestamp": "1793589858.867260",
+    "raw_length": 154,
+    "layers": {
+      "ethernet": {
+        "src_mac": "00:11:22:33:44:55",
+        "dst_mac": "66:77:88:99:aa:bb",
+        "eth_type": "0x0800 (IPv4)"
+      },
+      "ipv4": {
+        "version": 4,
+        "ihl": 20,
+        "total_len": 140,
+        "identification": "0x03e9",
+        "df_bit": true,
+        "mf_bit": false,
+        "frag_offset": 0,
+        "ttl": 64,
+        "protocol": "IPsec ESP (50)",
+        "checksum": "0xbe4e",
+        "src_ip": "203.0.113.1",
+        "dst_ip": "203.0.113.6"
+      },
+      "esp": {
+        "spi": "0xC3B84E21 (3283635745)",
+        "seq_num": 5,
+        "anti_replay_verdict": "ACCEPT (Gói mới, tịnh tiến cửa sổ tới seq=5)",
+        "raw_esp_len": 120,
+        "iv_hex": "8F0EF06414ACB2B3D3320A5C3132E4D3",
+        "ciphertext_len": 80,
+        "ciphertext_preview": "3F5FC1C012E7F85470F793F883D10173...",
+        "icv_hex": "3A7088F3DE1EF4BB41DB0B6C7920BF52",
+        "icv_bits": 128
+      }
+    }
+  }
+]

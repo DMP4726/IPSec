@@ -1,0 +1,35 @@
+{
+  "StackId": "SecTunnel-dev-Topology",
+  "Description": "SecTunnel - Intranet LAN A/B, WAN Link, NAT-T 4500, MTU & TCP MSS Clamping",
+  "Tags": {
+    "project": "sectunnel-ipsec",
+    "stage": "dev"
+  },
+  "Resources": {
+    "IntranetLanA": {
+      "CidrBlock": "192.168.1.0/24",
+      "GatewayLanIp": "192.168.1.1"
+    },
+    "IntranetLanB": {
+      "CidrBlock": "192.168.2.0/24",
+      "GatewayLanIp": "192.168.2.1"
+    },
+    "UntrustedWanLink": {
+      "GatewayR1WanIp": "203.0.113.1",
+      "GatewayR2WanIp": "203.0.113.6",
+      "PathMtuBytes": 1500,
+      "TcpMssClampingBytes": 1360,
+      "NatTraversalPort": 4500
+    },
+    "VirtualTunnelInterface": {
+      "InterfaceName": "Tunnel100 / st0.0",
+      "LocalVtiCidr": "10.255.255.1/30",
+      "RemoteVtiIp": "10.255.255.2"
+    }
+  },
+  "Outputs": {
+    "GatewayR1Wan": "203.0.113.1",
+    "GatewayR2Wan": "203.0.113.6",
+    "EffectiveTunnelMtu": 1420
+  }
+}

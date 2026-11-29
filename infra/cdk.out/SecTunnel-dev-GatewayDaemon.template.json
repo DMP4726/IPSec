@@ -1,0 +1,26 @@
+{
+  "StackId": "SecTunnel-dev-GatewayDaemon",
+  "Description": "SecTunnel - Event-Driven Daemons & Multi-Vendor Config Compiler (5 Platforms)",
+  "Tags": {
+    "project": "sectunnel-ipsec",
+    "stage": "dev"
+  },
+  "Resources": {
+    "Daemons": [
+      "pipeline.daemons.ike_negotiator.handler",
+      "pipeline.daemons.esp_processor.handler",
+      "pipeline.daemons.rekey_reconciler.handler",
+      "pipeline.daemons.security_auditor.handler"
+    ],
+    "SupportedVendors": [
+      "Cisco IOS-XE VTI",
+      "Juniper JunOS SRX",
+      "Fortinet FortiGate FortiOS",
+      "Linux StrongSwan swanctl",
+      "Linux Kernel Native XFRM"
+    ]
+  },
+  "Outputs": {
+    "VendorConfigsCount": 5
+  }
+}

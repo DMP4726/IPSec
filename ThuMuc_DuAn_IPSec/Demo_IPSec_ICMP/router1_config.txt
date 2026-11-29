@@ -1,0 +1,74 @@
+! ==============================================================================
+! CẤU HÌNH IPSEC VPN SITE-TO-SITE - ROUTER 1 (GATEWAY CHI NHÁNH A)
+! Thiết bị: Cisco IOS Software (Hỗ trợ Cisco 7200, ISR G2, CSR1000v, Packet Tracer)
+! Mục đích: Bảo mật toàn diện lưu lượng mạng LAN A sang LAN B (Đặc biệt lưu lượng ICMP Ping)
+! ==============================================================================
+
+! --- BƯỚC 1: ĐẶT TÊN THIẾT BỊ VÀ CẤU HÌNH GIAO DIỆN MẠNG (INTERFACES) ---
+hostname Router1
+
+! Cổng kết nối vào mạng LAN A nội bộ
+interface GigabitEthernet0/0
+ description KET NOI MANG LAN A NOI BO
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+exit
+
+! Cổng kết nối ra mạng công cộng Internet (WAN)
+interface GigabitEthernet0/1
+ description KET NOI RA INTERNET HUONG TOI ROUTER 2
+ ip address 203.0.113.1 255.255.255.252
+ no shutdown
+exit
+
+! Định tuyến mặc định (Default Route) đẩy mọi lưu lượng ra Internet qua Router ISP
+ip route 0.0.0.0 0.0.0.0 203.0.113.2
+
+
+! --- BƯỚC 2: CẤU HÌNH IKE PHASE 1 (ISAKMP POLICY) ---
+! Thiết lập chính sách bảo vệ kênh trao đổi khóa và đàm phán tham số bảo mật
+crypto isakmp policy 10
+ encr aes 256
+ hash sha256
+ authentication pre-share
+ group 14
+ lifetime 86400
+exit
+
+! Cấu hình Pre-Shared Key (Khóa bí mật chia sẻ trước) với địa chỉ IP WAN của Router 2
+crypto isakmp key MatKhauIPSecChuyenSau2026! address 203.0.113.6
+
+
+! --- BƯỚC 3: CẤU HÌNH IKE PHASE 2 (IPSEC TRANSFORM SET) ---
+! Định nghĩa thuật toán bảo vệ dữ liệu người dùng (ESP mã hóa AES-256 và băm HMAC-SHA-256)
+! Mặc định chế độ hoạt động là Tunnel Mode
+crypto ipsec transform-set TSET-AES256-SHA256 esp-aes 256 esp-sha256-hmac
+ mode tunnel
+exit
+
+
+! --- BƯỚC 4: ĐỊNH NGHĨA LƯU LƯỢNG QUAN TÂM (INTERESTING TRAFFIC ACL) ---
+! Access-list xác định dải mạng nguồn (LAN A) và đích (LAN B) cần bảo vệ bằng IPSec
+! Bao gồm cả lưu lượng ICMP (Ping), TCP, UDP...
+ip access-list extended ACL-IPSEC-TRAFFIC
+ permit ip 192.168.1.0 0.0.0.255 192.168.2.0 0.0.0.255
+exit
+
+
+! --- BƯỚC 5: TẠO VÀ LIÊN KẾT BẢN ĐỒ MẬT MÃ (CRYPTO MAP) ---
+! Ghép nối IKE Phase 1, Transform Set, Peer IP và Access-list vào Crypto Map
+crypto map CMAP-IPSEC 10 ipsec-isakmp
+ set peer 203.0.113.6
+ set transform-set TSET-AES256-SHA256
+ match address ACL-IPSEC-TRAFFIC
+exit
+
+
+! --- BƯỚC 6: ÁP DỤNG CRYPTO MAP VÀO GIAO DIỆN WAN KẾT NỐI INTERNET ---
+interface GigabitEthernet0/1
+ crypto map CMAP-IPSEC
+exit
+
+! Lưu cấu hình vào NVRAM
+end
+write memory

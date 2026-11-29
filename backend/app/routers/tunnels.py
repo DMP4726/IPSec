@@ -1,0 +1,441 @@
+"""
+===============================================================================
+ROUTERS QUẢN LÝ ĐƯỜNG HẦM IPSEC, MÔ PHỎNG GÓI TIN, PCAP & HỎI ĐÁP AN NINH
+(backend/app/routers/tunnels.py)
+===============================================================================
+Cung cấp đầy đủ các endpoint cho một phiên đường hầm IPSec (hỗ trợ cả `/api/tunnels/{id}`
+lẫn alias `/api/sessions/{id}`).
+===============================================================================
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+from typing import List
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, status
+from fastapi.responses import FileResponse
+
+from pipeline.crypto_core.esp_ah_engine import ESPCryptoEngine, PacketBuilder
+from pipeline.crypto_core.ikev2_wire_and_pki import (
+    ECDHKeyExchange,
+    IKEv2Const,
+    IKEv2WirePacketCodec,
+    X509PKIAuthenticator,
+)
+from pipeline.crypto_core.pcap_tools import IPsecPcapDissector, PCAPWriter
+from pipeline.daemons.ike_negotiator.handler import IKENegotiatorDaemon
+from pipeline.daemons.security_auditor.handler import SecurityAuditorDaemon
+
+from ..auth import CurrentUser
+from ..db import repo
+from ..db.models import TopologyRow, TunnelRow, strip_vietnamese_diacritics
+from ..db.session import Database
+from ..deps import get_tunnel_for, require_topology_teacher
+from ..models import (
+    AskIn,
+    AskOut,
+    AuditEventOut,
+    AuditStatus,
+    ChildSAStatus,
+    Citation,
+    IKEStatus,
+    KeyMaterialOut,
+    MultiVendorConfigsOut,
+    PCAPDissectionOut,
+    PacketSimulateIn,
+    PacketSimulateOut,
+    TunnelOut,
+    TunnelStatusBlock,
+)
+from .topologies import to_tunnel_summary
+
+router = APIRouter(tags=["tunnels & packet sandbox"])
+_negotiator = IKENegotiatorDaemon()
+
+
+def status_of(s: TunnelRow) -> TunnelStatusBlock:
+    return to_tunnel_summary(s).status
+
+
+@router.get("/tunnels/{tunnel_id}", summary="Thông tin chi tiết đường hầm, 3 cột trạng thái, khóa công khai và nhật ký kiểm toán")
+@router.get("/sessions/{tunnel_id}", include_in_schema=False)
+def get_tunnel(tunnel_id: UUID, user: CurrentUser, db: Database) -> TunnelOut:
+    s, _ = get_tunnel_for(db, user, tunnel_id)
+    established = s.ike_status == IKEStatus.ESTABLISHED.value
+    ike_keys = json.loads(s.ike_keys_json) if (established and s.ike_keys_json) else {}
+    pub_meta = {
+        "spi_i": ike_keys.get("spi_i", "0x00"),
+        "spi_r": ike_keys.get("spi_r", "0x00"),
+        "dh_group": f"Diffie-Hellman Group {s.dh_group}",
+        "cipher_suite": s.cipher_suite,
+    } if established else {}
+
+    events = [
+        AuditEventOut(
+            id=ev.id,
+            tunnel_id=ev.tunnel_id,
+            category=ev.category,
+            verdict=ev.verdict,
+            severity=ev.severity,
+            spi=ev.spi,
+            seq_num=ev.seq_num,
+            src_ip=ev.src_ip,
+            dst_ip=ev.dst_ip,
+            detail=ev.detail,
+            created_at=ev.created_at,
+        )
+        for ev in s.audit_events
+    ]
+    return TunnelOut(
+        id=s.id,
+        topology_id=s.topology_id,
+        title=s.title,
+        cipher_suite=s.cipher_suite,
+        ipsec_mode=s.ipsec_mode,
+        protocol_type=s.protocol_type,
+        nat_traversal=s.nat_traversal,
+        dh_group=s.dh_group,
+        scheduled_at=s.scheduled_at,
+        status=status_of(s),
+        executive_summary=s.executive_summary if established else None,
+        ike_public_metadata=pub_meta,
+        audit_events=events,
+        failed_step=s.failed_step,
+    )
+
+
+@router.get("/tunnels/{tunnel_id}/status", summary="Ba cột trạng thái và bitmap 64-bit, dùng cho polling 3 giây")
+@router.get("/sessions/{tunnel_id}/status", include_in_schema=False)
+def get_status(tunnel_id: UUID, user: CurrentUser, db: Database) -> TunnelStatusBlock:
+    s, _ = get_tunnel_for(db, user, tunnel_id)
+    return status_of(s)
+
+
+@router.get(
+    "/tunnels/{tunnel_id}/keys",
+    summary="Xem cây khóa mật mã IKEv2 7 nhánh và KEYMAT (Chỉ Quản trị viên - Sinh viên gọi bị 403)",
+)
+@router.get("/sessions/{tunnel_id}/broadcast", include_in_schema=False)
+def get_tunnel_keys(tunnel_id: UUID, user: CurrentUser, db: Database) -> KeyMaterialOut:
+    s, role = get_tunnel_for(db, user, tunnel_id)
+    require_topology_teacher(role)
+    if s.ike_status != IKEStatus.ESTABLISHED.value or not s.ike_keys_json:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Đường hầm chưa ở trạng thái ESTABLISHED hoặc đã đóng")
+
+    ik = json.loads(s.ike_keys_json)
+    ck = json.loads(s.child_keys_json or "{}")
+    return KeyMaterialOut(
+        tunnel_id=s.id,
+        cipher_suite=s.cipher_suite,
+        dh_group=f"Group {s.dh_group} (RFC 3526)",
+        spi_i=ik.get("spi_i", ""),
+        spi_r=ik.get("spi_r", ""),
+        spi_out=s.active_spi_out or "",
+        spi_in=s.active_spi_in or "",
+        skeyseed=ik.get("skeyseed", ""),
+        sk_d=ik.get("sk_d", ""),
+        sk_ai=ik.get("sk_ai", ""),
+        sk_ar=ik.get("sk_ar", ""),
+        sk_ei=ik.get("sk_ei", ""),
+        sk_er=ik.get("sk_er", ""),
+        sk_pi=ik.get("sk_pi", ""),
+        sk_pr=ik.get("sk_pr", ""),
+        enc_key_i2r_preview=ck.get("enc_key_i2r", "")[:16].upper() + "...",
+        auth_key_i2r_preview=ck.get("auth_key_i2r", "")[:16].upper() + "...",
+    )
+
+
+@router.post("/tunnels/{tunnel_id}/rekey", summary="Chủ động xoay khóa Child SA Make-before-Break (Quản trị viên)")
+def trigger_rekey(tunnel_id: UUID, user: CurrentUser, db: Database) -> TunnelStatusBlock:
+    s, role = get_tunnel_for(db, user, tunnel_id)
+    require_topology_teacher(role)
+    if s.ike_status == IKEStatus.DOWN.value:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Đường hầm đã kết thúc (DOWN)")
+    updated = repo.rekey_tunnel(db, s, _negotiator)
+    return status_of(updated)
+
+
+@router.post("/tunnels/{tunnel_id}/close", summary="Đóng đường hầm IPSec và thu hồi SA (Quản trị viên)")
+@router.post("/sessions/{tunnel_id}/end", include_in_schema=False)
+def close_tunnel(tunnel_id: UUID, user: CurrentUser, db: Database) -> TunnelStatusBlock:
+    s, role = get_tunnel_for(db, user, tunnel_id)
+    require_topology_teacher(role)
+    repo.close_tunnel(db, s.id)
+    db.refresh(s)
+    return status_of(s)
+
+
+@router.post(
+    "/tunnels/{tunnel_id}/simulate-packet",
+    summary="Bắn gói tin thử nghiệm (Hợp lệ hoặc Tấn công Replay/Tamper/Spoof) qua đường hầm",
+)
+def simulate_packet(
+    tunnel_id: UUID,
+    body: PacketSimulateIn,
+    user: CurrentUser,
+    db: Database,
+) -> PacketSimulateOut:
+    s, _ = get_tunnel_for(db, user, tunnel_id)
+    if s.ike_status != IKEStatus.ESTABLISHED.value or s.child_sa_status == ChildSAStatus.NONE.value:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Đường hầm chưa sẵn sàng mã hóa lưu lượng")
+    topo = db.get(TopologyRow, s.topology_id)
+    assert topo is not None
+    return repo.simulate_packet_on_tunnel(db, s, topo, body)
+
+
+@router.get("/tunnels/{tunnel_id}/audit-logs", summary="Danh sách các bản ghi kiểm toán an ninh của đường hầm")
+@router.get("/sessions/{tunnel_id}/transcript", include_in_schema=False)
+def get_audit_logs(tunnel_id: UUID, user: CurrentUser, db: Database) -> List[AuditEventOut]:
+    s, _ = get_tunnel_for(db, user, tunnel_id)
+    if s.child_sa_status in (ChildSAStatus.NONE.value, ChildSAStatus.REKEYING.value) and not s.audit_events:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Nhật ký kiểm toán chưa sẵn sàng")
+    return [
+        AuditEventOut(
+            id=ev.id,
+            tunnel_id=ev.tunnel_id,
+            category=ev.category,
+            verdict=ev.verdict,
+            severity=ev.severity,
+            spi=ev.spi,
+            seq_num=ev.seq_num,
+            src_ip=ev.src_ip,
+            dst_ip=ev.dst_ip,
+            detail=ev.detail,
+            created_at=ev.created_at,
+        )
+        for ev in s.audit_events
+    ]
+
+
+@router.get("/tunnels/{tunnel_id}/pcap", summary="Xuất và bóc tách file Wireshark PCAP của đường hầm")
+@router.get("/sessions/{tunnel_id}/playback", include_in_schema=False)
+def export_and_dissect_pcap(tunnel_id: UUID, user: CurrentUser, db: Database) -> PCAPDissectionOut:
+    s, _ = get_tunnel_for(db, user, tunnel_id)
+    if s.ike_status == IKEStatus.IDLE.value:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Đường hầm chưa phát sinh lưu lượng để xuất PCAP")
+
+    topo = db.get(TopologyRow, s.topology_id)
+    assert topo is not None
+    spi_int = int(s.active_spi_out or "0xC3B84E21", 16)
+    engine = ESPCryptoEngine(
+        spi=spi_int,
+        enc_key=b"E" * 32,
+        auth_key=b"A" * 32,
+        cipher_suite=s.cipher_suite,
+        mode=s.ipsec_mode,
+        nat_traversal=s.nat_traversal,
+    )
+
+    pcap_dir = os.path.join(tempfile.gettempdir(), "sectunnel_pcaps")
+    os.makedirs(pcap_dir, exist_ok=True)
+    pcap_path = os.path.join(pcap_dir, f"tunnel_{s.id}.pcap")
+    writer = PCAPWriter(pcap_path)
+
+    # 1 gói ICMP rõ + 2 gói ESP bảo vệ
+    icmp_clear = PacketBuilder.build_icmp_echo(seq=1, payload=b"CLEARTEXT_PING_BEFORE_IPSEC")
+    writer.add_packet(PacketBuilder.build_ipv4_packet("192.168.1.100", "192.168.2.100", 1, icmp_clear))
+
+    for seq in (1, 2):
+        icmp_sec = PacketBuilder.build_icmp_echo(seq=seq, payload=f"ESP_PROTECTED_CONFIDENTIAL_SEQ_{seq}".encode())
+        orig = PacketBuilder.build_ipv4_packet("192.168.1.100", "192.168.2.100", 1, icmp_sec)
+        writer.add_packet(engine.encapsulate(orig, topo.local_gw_ip, topo.remote_gw_ip))
+
+    writer.write()
+    dissector = IPsecPcapDissector(pcap_path)
+    packets = dissector.parse()
+    return PCAPDissectionOut(
+        tunnel_id=s.id,
+        pcap_path=pcap_path,
+        packet_count=len(packets),
+        packets=packets,
+    )
+
+
+@router.get("/tunnels/{tunnel_id}/configs", summary="Sinh bộ cấu hình Multi-Vendor 5 hãng cho đường hầm (FR-16)")
+def get_multivendor_configs(tunnel_id: UUID, user: CurrentUser, db: Database) -> MultiVendorConfigsOut:
+    s, _ = get_tunnel_for(db, user, tunnel_id)
+    topo = db.get(TopologyRow, s.topology_id)
+    assert topo is not None
+
+    from infra.ipsec_infra.multivendor_compiler import MultiVendorConfigCompiler
+
+    compiler = MultiVendorConfigCompiler(
+        local_wan_ip=topo.local_gw_ip,
+        remote_wan_ip=topo.remote_gw_ip,
+        local_lan_subnet=topo.local_lan_cidr,
+        remote_lan_subnet=topo.remote_lan_cidr,
+        cipher_suite=s.cipher_suite,
+        dh_group=s.dh_group,
+    )
+    return MultiVendorConfigsOut(tunnel_id=s.id, vendors=compiler.compile_all())
+
+
+@router.post("/tunnels/{tunnel_id}/ask", summary="Ask the Security Advisor (FR-15)")
+@router.post("/sessions/{tunnel_id}/ask", include_in_schema=False)
+def ask_security_advisor(tunnel_id: UUID, body: AskIn, user: CurrentUser, db: Database) -> AskOut:
+    s, _ = get_tunnel_for(db, user, tunnel_id)
+    if not s.audit_events:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Chưa có dữ liệu kiểm toán để phân tích")
+
+    norm_q = strip_vietnamese_diacritics(body.question)
+    words = {w for w in norm_q.split() if len(w) > 2}
+
+    matched = [
+        ev
+        for ev in s.audit_events
+        if words & set(ev.search_text.split())
+    ][:5]
+
+    if not matched:
+        return AskOut(grounded=False, answer=None, citations=[])
+
+    top = matched[0]
+    answer_text = (
+        f"Theo nhật ký kiểm toán an ninh của đường hầm '{s.title}' (SPI={top.spi}): {top.detail} "
+        f"[Trạng thái xử lý: {top.verdict}, Mức độ: {top.severity}]."
+    )
+    return AskOut(
+        grounded=True,
+        answer=answer_text,
+        citations=[Citation(event_id=ev.id, category=ev.category, spi=ev.spi) for ev in matched[:2]],
+    )
+
+
+@router.get(
+    "/tunnels/{tunnel_id}/ike-wire-trace",
+    summary="Phân tích nhị phân mức byte của 4 gói bắt tay IKEv2 (IKE_SA_INIT & IKE_AUTH SK Payload + X.509 PKI)",
+)
+def get_ikev2_wire_trace(tunnel_id: UUID, user: CurrentUser, db: Database) -> dict:
+    s, _ = get_tunnel_for(db, user, tunnel_id)
+    topo = db.get(TopologyRow, s.topology_id)
+    assert topo is not None
+
+    ecdh = ECDHKeyExchange(group_num=19)
+    priv_i, ke_i = ecdh.generate_keypair()
+    priv_r, ke_r = ecdh.generate_keypair()
+    spi_i, spi_r = os.urandom(8), os.urandom(8)
+
+    msg1_bytes = IKEv2WirePacketCodec.build_ike_packet(
+        spi_i=spi_i,
+        spi_r=b"\x00" * 8,
+        exchange_type=IKEv2Const.EXCHANGE_IKE_SA_INIT,
+        is_initiator=True,
+        is_response=False,
+        message_id=0,
+        payload_tuples=[
+            (IKEv2Const.PAYLOAD_SA, b"SAi1_AES256GCM16_PRFSHA384_ECP256"),
+            (IKEv2Const.PAYLOAD_KE, IKEv2WirePacketCodec.build_ke_payload_body(19, ke_i)),
+            (IKEv2Const.PAYLOAD_NONCE, os.urandom(32)),
+            (
+                IKEv2Const.PAYLOAD_NOTIFY,
+                IKEv2WirePacketCodec.build_notify_payload_body(IKEv2Const.NOTIFY_NAT_DETECTION_SOURCE_IP, os.urandom(20)),
+            ),
+        ],
+    )
+    msg2_bytes = IKEv2WirePacketCodec.build_ike_packet(
+        spi_i=spi_i,
+        spi_r=spi_r,
+        exchange_type=IKEv2Const.EXCHANGE_IKE_SA_INIT,
+        is_initiator=False,
+        is_response=True,
+        message_id=0,
+        payload_tuples=[
+            (IKEv2Const.PAYLOAD_SA, b"SAr1_AES256GCM16_PRFSHA384_ECP256"),
+            (IKEv2Const.PAYLOAD_KE, IKEv2WirePacketCodec.build_ke_payload_body(19, ke_r)),
+            (IKEv2Const.PAYLOAD_NONCE, os.urandom(32)),
+        ],
+    )
+
+    pki = X509PKIAuthenticator(algo="ecdsa-p256")
+    gw_priv, _, gw_cert_der = pki.issue_gateway_certificate("Gateway-R1", topo.local_gw_ip)
+    sig = pki.sign_ike_auth_octets(gw_priv, msg1_bytes)
+    sk_e = os.urandom(32)
+
+    msg3_bytes = IKEv2WirePacketCodec.wrap_encrypted_sk_payload(
+        spi_i=spi_i,
+        spi_r=spi_r,
+        exchange_type=IKEv2Const.EXCHANGE_IKE_AUTH,
+        is_initiator=True,
+        is_response=False,
+        message_id=1,
+        inner_payload_tuples=[
+            (IKEv2Const.PAYLOAD_IDi, IKEv2WirePacketCodec.build_id_ipv4_payload_body(topo.local_gw_ip)),
+            (IKEv2Const.PAYLOAD_CERT, gw_cert_der),
+            (
+                IKEv2Const.PAYLOAD_AUTH,
+                IKEv2WirePacketCodec.build_auth_payload_body(IKEv2Const.AUTH_METHOD_ECDSA_SHA256_P256, sig),
+            ),
+        ],
+        sk_e=sk_e,
+    )
+
+    parsed1 = IKEv2WirePacketCodec.parse_ike_packet(msg1_bytes)
+    parsed2 = IKEv2WirePacketCodec.parse_ike_packet(msg2_bytes)
+    parsed3 = IKEv2WirePacketCodec.unwrap_encrypted_sk_payload(msg3_bytes, sk_e)
+
+    for p in (parsed1, parsed2, parsed3):
+        for pl in p.get("payloads", []):
+            pl.pop("body_bytes", None)
+        for pl in p.get("decrypted_inner_payloads", []):
+            pl.pop("body_bytes", None)
+
+    return {
+        "tunnel_id": str(s.id),
+        "x509_ca_subject": pki.ca_cert.subject.rfc4514_string(),
+        "messages": [
+            {"step": 1, "name": "IKE_SA_INIT Request", "raw_len": len(msg1_bytes), "dissection": parsed1},
+            {"step": 2, "name": "IKE_SA_INIT Response", "raw_len": len(msg2_bytes), "dissection": parsed2},
+            {"step": 3, "name": "IKE_AUTH Encrypted SK{IDi, CERT, AUTH}", "raw_len": len(msg3_bytes), "dissection": parsed3},
+        ],
+    }
+
+
+@router.post(
+    "/tunnels/{tunnel_id}/run-security-audit",
+    summary="Thực thi tự động toàn bộ 7 kịch bản tấn công Thực nghiệm E3 trên đường hầm",
+)
+def run_full_security_audit(tunnel_id: UUID, user: CurrentUser, db: Database) -> dict:
+    s, _ = get_tunnel_for(db, user, tunnel_id)
+    auditor = SecurityAuditorDaemon()
+    report = auditor.run_all_7_attack_audits()
+    report["tunnel_id"] = str(s.id)
+    return report
+
+
+@router.get(
+    "/tunnels/{tunnel_id}/pcap/download",
+    summary="Tải file nhị phân Wireshark .pcap của đường hầm về máy",
+)
+def download_pcap_binary(tunnel_id: UUID, user: CurrentUser, db: Database) -> FileResponse:
+    dissection = export_and_dissect_pcap(tunnel_id, user, db)
+    return FileResponse(
+        path=dissection.pcap_path,
+        media_type="application/vnd.tcpdump.pcap",
+        filename=f"sectunnel_ipsec_{tunnel_id}.pcap",
+    )
+
+
+@router.post(
+    "/experiments/run/{exp_id}",
+    summary="Chạy trực tiếp Thực nghiệm E1 (Throughput), E2 (Fault Recovery) hoặc E3 (Security Audit) từ giao diện Web",
+)
+def run_live_experiment(exp_id: str, user: CurrentUser) -> dict:
+    code = exp_id.lower().strip()
+    if code == "e1":
+        from scripts.test_e1_throughput import run_e1_experiment
+
+        return run_e1_experiment()
+    if code == "e2":
+        from scripts.test_e2_fault_recovery import run_e2_experiment
+
+        return run_e2_experiment()
+    if code == "e3":
+        auditor = SecurityAuditorDaemon()
+        return auditor.run_all_7_attack_audits()
+    raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Mã thực nghiệm không hợp lệ: {exp_id} (chọn e1, e2, hoặc e3)")
+
+

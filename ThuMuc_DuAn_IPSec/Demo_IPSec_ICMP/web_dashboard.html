@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IPSec ESP Simulation & Security Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0a0f1d;
+      --bg-secondary: #111827;
+      --bg-card: rgba(17, 24, 39, 0.85);
+      --border-color: rgba(255, 255, 255, 0.1);
+      --accent-cyan: #06b6d4;
+      --accent-blue: #3b82f6;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --accent-amber: #f59e0b;
+      --accent-purple: #a855f7;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(59, 130, 246, 0.08) 0%, transparent 40%);
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    /* HEADER */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      padding: 0.6rem 1rem;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: 1px;
+      box-shadow: 0 0 25px rgba(6, 182, 212, 0.4);
+    }
+
+    .brand-title h1 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-title p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .status-pills {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-size: 0.78rem;
+      padding: 0.4rem 0.8rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border-color);
+      background: rgba(255, 255, 255, 0.03);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+    }
+
+    /* CALLOUT BANNER - CORE PRINCIPLE */
+    .callout-principle {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.12), rgba(59, 130, 246, 0.08));
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      border-radius: 14px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .callout-icon {
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .callout-content h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .callout-content p {
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+
+    .callout-content strong {
+      color: #38bdf8;
+    }
+
+    /* TOPOLOGY SECTION */
+    .topology-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      position: relative;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .topology-nodes {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1.6fr 1.2fr 1fr;
+      align-items: center;
+      gap: 1rem;
+      position: relative;
+    }
+
+    @media (max-width: 900px) {
+      .topology-nodes {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+      .link-pipe { display: none; }
+    }
+
+    .node {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.2rem 1rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .node.active {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .node-icon {
+      font-size: 1.8rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .node-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .node-ip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--accent-cyan);
+    }
+
+    .link-pipe {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .link-pipe.tunnel {
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-blue));
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.5);
+      height: 6px;
+      border-radius: 3px;
+    }
+
+    .tunnel-badge {
+      position: absolute;
+      top: -24px;
+      background: #1e293b;
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      white-space: nowrap;
+    }
+
+    /* CONTROLS */
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1.8rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 0.7rem 1.25rem;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      color: white;
+      box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(6, 182, 212, 0.5);
+    }
+
+    .btn-unprotected {
+      background: rgba(168, 85, 247, 0.15);
+      border: 1px solid var(--accent-purple);
+      color: #d8b4fe;
+    }
+
+    .btn-unprotected:hover {
+      background: var(--accent-purple);
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid var(--accent-rose);
+      color: var(--accent-rose);
+    }
+
+    .btn-danger:hover {
+      background: var(--accent-rose);
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    .btn-warning {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid var(--accent-amber);
+      color: var(--accent-amber);
+    }
+
+    .btn-warning:hover {
+      background: var(--accent-amber);
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    /* PACKET STRUCTURE DISSECTION & LOGS */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+
+    .packet-layers {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+
+    .layer-box {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.8rem 1rem;
+      background: rgba(255, 255, 255, 0.02);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+    }
+
+    .layer-box.outer-ip {
+      border-color: #3b82f6;
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .layer-box.esp-hdr {
+      border-color: #06b6d4;
+      background: rgba(6, 182, 212, 0.08);
+    }
+
+    .layer-box.encrypted {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .layer-box.encrypted::before {
+      content: "ENCRYPTED (AES-256-CBC)";
+      position: absolute;
+      right: 10px;
+      top: 6px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.2);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .layer-box.auth-data {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .terminal-window {
+      background: #050811;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      height: 420px;
+      overflow-y: auto;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+
+    .log-entry {
+      margin-bottom: 0.4rem;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .log-success { color: var(--accent-emerald); font-weight: 600; }
+    .log-error { color: var(--accent-rose); font-weight: 600; }
+    .log-info { color: var(--accent-cyan); }
+    .log-warn { color: var(--accent-amber); }
+    .log-purple { color: #d8b4fe; font-weight: 600; }
+
+    /* ARCHITECTURE TREE SECTION */
+    .arch-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.75rem;
+      margin-bottom: 2rem;
+    }
+
+    .tree-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    .tree-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.75rem 1.5rem;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      position: relative;
+    }
+
+    .tree-box.root {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(59, 130, 246, 0.2));
+      border-color: var(--accent-cyan);
+      font-weight: 800;
+      color: var(--accent-cyan);
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.2);
+    }
+
+    .tree-box.esp {
+      border-color: var(--accent-emerald);
+      color: var(--accent-emerald);
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .tree-box.ah {
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    .tree-box.doi {
+      border-color: var(--accent-purple);
+      color: var(--accent-purple);
+      font-weight: 800;
+      background: rgba(168, 85, 247, 0.15);
+    }
+
+    .tree-row {
+      display: flex;
+      gap: 2rem;
+      justify-content: center;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .tree-arrow {
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    /* COMPARISON TABLE */
+    .table-container {
+      overflow-x: auto;
+      margin-top: 1rem;
+    }
+
+    table.compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      text-align: left;
+    }
+
+    table.compare-table th {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 0.9rem 1rem;
+      border-bottom: 2px solid var(--border-color);
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    table.compare-table td {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+      color: #cbd5e1;
+    }
+
+    table.compare-table tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* 3 COLUMNS SECTION: PHASES & PROS/CONS */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .info-list {
+      list-style: none;
+      margin-top: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+
+    .info-list li {
+      position: relative;
+      padding-left: 1.25rem;
+      line-height: 1.45;
+    }
+
+    .info-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--accent-cyan);
+      font-weight: bold;
+    }
+
+    .tag-chip {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      margin-right: 0.4rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .tag-green { background: rgba(16, 185, 129, 0.2); color: var(--accent-emerald); }
+    .tag-red { background: rgba(244, 63, 94, 0.2); color: var(--accent-rose); }
+    .tag-blue { background: rgba(59, 130, 246, 0.2); color: var(--accent-blue); }
+
+    footer {
+      border-top: 1px solid var(--border-color);
+      padding: 1.5rem 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="brand">
+        <div class="logo-badge">IPSEC</div>
+        <div class="brand-title">
+          <h1>IPSec Protocol Suite & Security Visualizer</h1>
+          <p>Mô phỏng Đóng gói Gói tin, Kiến trúc DOI & Phòng chống Tấn công Mạng (Cập nhật 2026)</p>
+        </div>
+      </div>
+      <div class="status-pills">
+        <div class="pill"><div class="pill-dot"></div> Mode: Tunnel (ESP)</div>
+        <div class="pill">Cipher: AES-256-CBC</div>
+        <div class="pill">Integrity: HMAC-SHA256</div>
+        <div class="pill">Key Mgmt: IKEv2</div>
+      </div>
+    </header>
+
+    <!-- CORE PRINCIPLE CALLOUT BANNER -->
+    <div class="callout-principle">
+      <div class="callout-icon">💡</div>
+      <div class="callout-content">
+        <h3>Nguyên tắc Cốt lõi về Phạm vi Bảo vệ của IPSec (Interesting Traffic Rule)</h3>
+        <p>
+          IPsec có khả năng bảo vệ <strong>tất cả các giao thức dựa trên IP</strong> (bao gồm cả TCP, UDP, <strong>ICMP</strong> và <strong>DNS</strong>). 
+          Tuy nhiên, cơ chế bảo mật này <strong>chỉ có hiệu lực khi lưu lượng truy cập được cấu hình khớp với chính sách bảo mật (Interesting Traffic trong SPD/ACL)</strong>; 
+          nếu gói tin không thuộc diện quản lý của IPsec, nó sẽ <strong>hoàn toàn không được bảo vệ</strong> và đi thẳng ra Internet dưới dạng văn bản rõ ràng (clear-text)!
+        </p>
+      </div>
+    </div>
+
+    <!-- TOPOLOGY SIMULATOR -->
+    <div class="topology-card">
+      <div class="card-title">
+        <span>Sơ đồ Topology Mạng Mẫu (Site-to-Site IPSec Tunnel)</span>
+        <span style="font-size: 0.85rem; color: var(--text-muted); font-family: 'JetBrains Mono';">RFC 4301 / RFC 4303 Framework</span>
+      </div>
+
+      <div class="topology-nodes">
+        <div class="node" id="node-pc1">
+          <div class="node-icon">💻</div>
+          <div class="node-name">PC-1 (LAN A)</div>
+          <div class="node-ip">192.168.1.100</div>
+        </div>
+
+        <div class="link-pipe">
+          <span style="font-size: 0.7rem; color: var(--text-muted);">Plain LAN</span>
+        </div>
+
+        <div class="node" id="node-r1">
+          <div class="node-icon">🛡️</div>
+          <div class="node-name">Router 1 (HQ)</div>
+          <div class="node-ip">WAN: 203.0.113.1</div>
+        </div>
+
+        <div class="link-pipe tunnel">
+          <div class="tunnel-badge">IPSec ESP Tunnel (Proto 50)</div>
+        </div>
+
+        <div class="node" id="node-r2">
+          <div class="node-icon">🛡️</div>
+          <div class="node-name">Router 2 (Branch)</div>
+          <div class="node-ip">WAN: 203.0.113.6</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" onclick="simulatePing()">
+          <span>▶</span> Bắn Gói ICMP Ping Hợp lệ (Protected Flow)
+        </button>
+        <button class="btn btn-unprotected" onclick="simulateUnprotectedTraffic()">
+          <span>🔓</span> Bắn Lưu Lượng KHÔNG Khớp Chính Sách (Unprotected DNS/ICMP)
+        </button>
+        <button class="btn btn-warning" onclick="simulateReplayAttack()">
+          <span>⚠️</span> Thử nghiệm Tấn công Phát lại (Replay Attack)
+        </button>
+        <button class="btn btn-danger" onclick="simulateTamperingAttack()">
+          <span>⚡</span> Thử nghiệm Sửa đổi Gói tin (Data Tampering)
+        </button>
+        <button class="btn" style="background: rgba(255,255,255,0.08); color: white;" onclick="clearLogs()">
+          <span>🔄</span> Xóa Log
+        </button>
+      </div>
+    </div>
+
+    <!-- PACKET DISSECTION & TERMINAL LOGS -->
+    <div class="grid-2">
+      <!-- CẤU TRÚC GÓI TIN -->
+      <div class="card">
+        <div class="card-title">
+          <span>Cấu trúc Gói tin ESP Tunnel Mode Thực tế</span>
+          <span style="font-size: 0.75rem; color: var(--accent-emerald);">Mã hóa & Ký số chuẩn</span>
+        </div>
+        <div class="packet-layers">
+          <div class="layer-box outer-ip">
+            <strong>[Outer IPv4 Header - 20 Bytes]</strong><br>
+            <span style="color: var(--text-muted);">Src: 203.0.113.1 | Dst: 203.0.113.6 | Protocol: 50 (ESP)</span>
+          </div>
+
+          <div class="layer-box esp-hdr">
+            <strong>[ESP Header - 8 Bytes]</strong><br>
+            <span style="color: var(--text-muted);">SPI: 0xC3B84E21 (SA Identifier) | Sequence Number: <span id="disp-seq">1</span></span>
+          </div>
+
+          <div class="layer-box esp-hdr">
+            <strong>[Initialization Vector (IV) - 16 Bytes]</strong><br>
+            <span style="color: var(--text-muted);">AES IV ngẫu nhiên phục vụ CBC mode</span>
+          </div>
+
+          <div class="layer-box encrypted">
+            <strong>[Encrypted Payload - Ciphertext]</strong><br>
+            <div style="margin-top: 6px; font-size: 0.78rem; color: #cbd5e1; padding-left: 8px; border-left: 2px solid var(--accent-emerald);">
+              • Original IPv4 Header (192.168.1.100 -> 192.168.2.100)<br>
+              • ICMP Echo Request (Type: 8, Code: 0, Seq: 1)<br>
+              • Data Payload ("TOP_SECRET_FINANCIAL_TRANSACTION_2026")<br>
+              • Padding (0x01, 0x02...) & Pad Length (5 bytes)<br>
+              • Next Header: 4 (IPv4-in-IPv4)
+            </div>
+          </div>
+
+          <div class="layer-box auth-data">
+            <strong>[ESP Authentication Data (ICV) - 16 Bytes]</strong><br>
+            <span style="color: var(--text-muted);">HMAC-SHA256 tính trên [ESP Header + IV + Ciphertext]</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TERMINAL LOGS -->
+      <div class="card">
+        <div class="card-title">
+          <span>Nhật ký Tiến trình Xử lý Thời gian thực (Live Engine Logs)</span>
+          <span style="font-size: 0.75rem; color: var(--accent-cyan); font-family: 'JetBrains Mono';">Event Stream</span>
+        </div>
+        <div class="terminal-window" id="terminal">
+          <div class="log-entry log-info">[SYSTEM INITIALIZED] IPSec Crypto Engine v3.0 sẵn sàng hoạt động.</div>
+          <div class="log-entry">[SPD CHECK] Chính sách bảo mật đã nạp: 192.168.1.0/24 &lt;-&gt; 192.168.2.0/24 qua ESP Tunnel.</div>
+          <div class="log-entry">[SAD READY] Inbound SPI: 0xC3B84E21 | Outbound SPI: 0xC3B84E21 | Window Size: 64.</div>
+          <div class="log-entry" style="color: #64748b;">--------------------------------------------------------------------------------</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KIẾN TRÚC & PHÂN TẦNG BẢO MẬT IPSEC (ARCHITECTURE TREE) -->
+    <div class="arch-card">
+      <div class="card-title">
+        <span>Kiến trúc Bảo mật IPsec Phân tầng (IPSec Architecture Framework & DOI)</span>
+        <span style="font-size: 0.85rem; color: var(--accent-cyan); font-family: 'JetBrains Mono';">RFC 2401 / RFC 4301 / RFC 2407</span>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 1rem;">
+        Kiến trúc IPsec sử dụng hai giao thức cốt lõi (ESP và AH) để bảo vệ luồng dữ liệu, liên kết chặt chẽ với các thuật toán mật mã, miền diễn giải DOI và cơ chế quản lý khóa tập trung.
+      </p>
+
+      <div class="tree-container">
+        <!-- ROOT -->
+        <div class="tree-box root">Architecture (Kiến trúc IPSec Tổng thể)</div>
+        <div class="tree-arrow">│<br>▼</div>
+
+        <!-- PROTOCOLS -->
+        <div class="tree-row">
+          <div class="tree-box esp">
+            <strong>ESP Protocol (IP 50)</strong><br>
+            <span style="font-size: 0.75rem; color: #94a3b8;">Mã hóa + Toàn vẹn + Xác thực</span>
+          </div>
+          <div class="tree-box ah">
+            <strong>AH Protocol (IP 51)</strong><br>
+            <span style="font-size: 0.75rem; color: #94a3b8;">Chỉ Toàn vẹn + Xác thực (Không mã hóa)</span>
+          </div>
+        </div>
+        <div class="tree-arrow">│<br>▼</div>
+
+        <!-- ALGORITHMS -->
+        <div class="tree-row">
+          <div class="tree-box" style="border-color: #38bdf8;">
+            <strong style="color: #38bdf8;">Encryption Algorithm</strong><br>
+            <span style="font-size: 0.75rem; color: #94a3b8;">AES-256-CBC, AES-GCM, 3DES, ChaCha20</span>
+          </div>
+          <div class="tree-box" style="border-color: #f59e0b;">
+            <strong style="color: #f59e0b;">Authentication Algorithm</strong><br>
+            <span style="font-size: 0.75rem; color: #94a3b8;">HMAC-SHA256, HMAC-SHA512, GMAC</span>
+          </div>
+        </div>
+        <div class="tree-arrow">│<br>▼</div>
+
+        <!-- DOI -->
+        <div class="tree-box doi">
+          <strong>DOI (Domain of Interpretation - RFC 2407)</strong><br>
+          <span style="font-size: 0.75rem; color: #cbd5e1;">Từ điển chuẩn hóa các định dạng nhận dạng, chính sách an ninh & tham số mật mã</span>
+        </div>
+        <div class="tree-arrow">│<br>▼</div>
+
+        <!-- KEY MANAGEMENT -->
+        <div class="tree-box" style="border-color: var(--accent-blue); background: rgba(59, 130, 246, 0.15); font-weight: 700; color: #93c5fd;">
+          Key Management (Quản lý Khóa: IKEv1 / IKEv2 / SAD Database)
+        </div>
+      </div>
+    </div>
+
+    <!-- SO SÁNH CHẾ ĐỘ ĐƯỜNG HẦM (TUNNEL) VS VẬN CHUYỂN (TRANSPORT) -->
+    <div class="card" style="margin-bottom: 2rem;">
+      <div class="card-title">
+        <span>So Sánh Chi Tiết: Chế độ Đường hầm (Tunnel Mode) vs Chế độ Vận chuyển (Transport Mode)</span>
+        <span style="font-size: 0.85rem; color: var(--text-muted); font-family: 'JetBrains Mono';">Operating Modes</span>
+      </div>
+      <div class="table-container">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Tiêu chí Phân định</th>
+              <th>Chế độ Đường hầm (Tunnel Mode)</th>
+              <th>Chế độ Vận chuyển (Transport Mode)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Phạm vi bảo vệ gói tin</strong></td>
+              <td>Bảo vệ <span class="tag-chip tag-green">Toàn bộ gói IP gốc</span> (Tiêu đề IP gốc + Dữ liệu Payload)</td>
+              <td>Chỉ bảo vệ phần <span class="tag-chip tag-blue">Payload dữ liệu</span> (Header IP gốc giữ nguyên)</td>
+            </tr>
+            <tr>
+              <td><strong>Bổ sung Header IP mới</strong></td>
+              <td><strong>CÓ</strong> (Thêm tiêu đề IP bên ngoài mới chứa IP của VPN Gateway)</td>
+              <td><strong>KHÔNG</strong> (Sử dụng tiêu đề IP gốc của máy trạm)</td>
+            </tr>
+            <tr>
+              <td><strong>Mức độ bảo mật</strong></td>
+              <td><span class="tag-chip tag-green">Mức độ bảo mật cao nhất</span> (Ẩn giấu hoàn toàn mạng LAN)</td>
+              <td>Mức độ bảo mật tương đối thấp hơn</td>
+            </tr>
+            <tr>
+              <td><strong>Bao bọc gói dữ liệu</strong></td>
+              <td>Đóng gói và bao bọc toàn bộ gói dữ liệu ban đầu vào payload mới</td>
+              <td>Không bao bọc toàn bộ gói dữ liệu (chỉ chèn ESP/AH vào giữa)</td>
+            </tr>
+            <tr>
+              <td><strong>Ứng dụng phổ biến</strong></td>
+              <td>Kết nối <strong>VPN giữa các địa điểm (Site-to-Site)</strong> và Remote Access</td>
+              <td>Giao tiếp trực tiếp <strong>Đầu cuối - tới - Đầu cuối (Host-to-Host)</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Ẩn danh địa chỉ IP</strong></td>
+              <td>Địa chỉ IP nguồn và đích thực sự <strong>hoàn toàn bị ẩn giấu</strong></td>
+              <td>Địa chỉ IP nguồn và đích <strong>vẫn hiển thị rõ ràng</strong> trên mạng</td>
+            </tr>
+            <tr>
+              <td><strong>Chi phí Overhead</strong></td>
+              <td>Tốn thêm dung lượng do có thêm tiêu đề IP ngoài (~20 bytes IPv4)</td>
+              <td>Chi phí quản lý thấp hơn, tiết kiệm băng thông hơn</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3 TIỂU MỤC: QUÁ TRÌNH BẮT TAY & ƯU/NHƯỢC ĐIỂM -->
+    <div class="grid-3">
+      <!-- GIAI ĐOẠN 1 IKE -->
+      <div class="card">
+        <div class="card-title" style="font-size: 0.95rem; color: var(--accent-cyan);">
+          Giai đoạn 1: Xây dựng Đường hầm IKE
+        </div>
+        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.45;">
+          Tạo kênh an toàn giữa hai Gateway để đàm phán các tham số bảo mật và trao đổi khóa đối xứng qua Internet Key Exchange:
+        </p>
+        <ul class="info-list">
+          <li>
+            <strong>Main Mode (Chế độ Chính):</strong> Sử dụng <strong>6 lần trao đổi tin nhắn</strong>; bảo mật tối đa vì danh tính được mã hóa bảo vệ.
+          </li>
+          <li>
+            <strong>Aggressive Mode (Chế độ Rút gọn):</strong> Sử dụng <strong>3 lần trao đổi tin nhắn</strong>; kết nối nhanh hơn nhưng kém an toàn hơn do danh tính bị lộ.
+          </li>
+          <li>
+            <strong>IKEv2:</strong> Tinh giản còn 4 bản tin (IKE_SA_INIT & IKE_AUTH), tích hợp sẵn tính năng chống DoS và NAT-Traversal.
+          </li>
+        </ul>
+      </div>
+
+      <!-- GIAI ĐOẠN 2 IPSEC -->
+      <div class="card">
+        <div class="card-title" style="font-size: 0.95rem; color: var(--accent-emerald);">
+          Giai đoạn 2: Thiết lập Đường hầm IPsec
+        </div>
+        <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.45;">
+          Được gọi là <strong>Chế độ Nhanh (Quick Mode / Child SA)</strong>, thực sự đàm phán các Liên kết Bảo mật (SA) để bảo vệ dữ liệu người dùng:
+        </p>
+        <ul class="info-list">
+          <li>
+            <strong>Đàm phán Transform Set:</strong> Thống nhất giao thức (ESP/AH), thuật toán mã hóa (AES-256) và thuật toán toàn vẹn (HMAC-SHA256).
+          </li>
+          <li>
+            <strong>Proxy-ID / Traffic Selectors:</strong> Quy định dải IP nội bộ hai bên được bảo vệ (ví dụ 192.168.1.0/24 &lt;-&gt; 192.168.2.0/24).
+          </li>
+          <li>
+            <strong>PFS (Perfect Forward Secrecy):</strong> Tùy chọn trao đổi thêm khóa Diffie-Hellman riêng biệt cho từng phiên truyền dữ liệu.
+          </li>
+        </ul>
+      </div>
+
+      <!-- THUẬN LỢI & THÁCH THỨC -->
+      <div class="card">
+        <div class="card-title" style="font-size: 0.95rem; color: var(--accent-amber);">
+          Đặc trưng, Thuận lợi & Nhược điểm
+        </div>
+        <ul class="info-list">
+          <li>
+            <span class="tag-chip tag-green">Thuận lợi</span> Cung cấp bảo mật mã hóa mạnh mẽ, bảo vệ quyền riêng tư và toàn vẹn dữ liệu.
+          </li>
+          <li>
+            <span class="tag-chip tag-green">Chuẩn mở</span> Được hỗ trợ rộng rãi trên mọi hệ điều hành (Cisco, Linux, Windows, Fortinet...).
+          </li>
+          <li>
+            <span class="tag-chip tag-red">Nhược điểm</span> Cấu hình tương đối phức tạp, đòi hỏi kiến thức chuyên môn vững vàng.
+          </li>
+          <li>
+            <span class="tag-chip tag-red">Hiệu năng</span> Quá trình mã hóa/giải mã tiêu tốn CPU và làm tăng độ trễ do chi phí đóng gói overhead.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+      Dự án Nghiên cứu & Thực nghiệm Chuyên sâu Giao thức Bảo mật IPSec (RFC 4301 / RFC 4303) — Cập nhật 2026
+    </footer>
+  </div>
+
+  <script>
+    let seqCounter = 1;
+    let lastLegitSeq = 1;
+
+    function addLog(msg, type = '') {
+      const term = document.getElementById('terminal');
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      entry.innerHTML = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      term.appendChild(entry);
+      term.scrollTop = term.scrollHeight;
+    }
+
+    function clearLogs() {
+      document.getElementById('terminal').innerHTML = '';
+      addLog('Nhật ký đã được làm mới.', 'log-info');
+    }
+
+    function simulatePing() {
+      const currentSeq = seqCounter++;
+      lastLegitSeq = currentSeq;
+      document.getElementById('disp-seq').innerText = currentSeq;
+
+      addLog(`[PC-1] Tạo gói tin ICMP Echo Request Seq=${currentSeq} -&gt; PC-2 (192.168.2.100)`, 'log-info');
+      
+      setTimeout(() => {
+        addLog(`[Router 1] Tra cứu SPD/ACL: KHỚP LƯU LƯỢNG QUAN TÂM (Interesting Traffic)!`, 'log-success');
+        addLog(`  + Tiến hành đóng gói ESP Tunnel Mode:`);
+        addLog(`  + Gắn ESP Header: SPI=0xC3B84E21, Sequence=${currentSeq}`);
+        addLog(`  + Sinh 16-byte ngẫu nhiên IV cho CBC mode`);
+        addLog(`  + Mã hóa AES-256-CBC: Original IP Header + ICMP Payload + Padding`);
+        addLog(`  + Tính toán chữ ký băm toàn vẹn ICV bằng HMAC-SHA256 (128-bit)`);
+        addLog(`  + Bọc New Outer IP Header: 203.0.113.1 -&gt; 203.0.113.6 (Protocol 50 ESP)`);
+      }, 300);
+
+      setTimeout(() => {
+        addLog(`[WAN Wire] Gói tin ESP truyền an toàn qua Internet (Dữ liệu ICMP gốc ẩn giấu 100%)`, 'log-warn');
+      }, 700);
+
+      setTimeout(() => {
+        addLog(`[Router 2] Nhận gói tin ESP:`, 'log-success');
+        addLog(`  + Kiểm tra Anti-Replay: Seq ${currentSeq} hợp lệ -&gt; Cập nhật Sliding Window`);
+        addLog(`  + Xác thực mã băm ICV: Khớp 100% -&gt; Dữ liệu nguyên vẹn không bị sửa`);
+        addLog(`  + Giải mã AES-256-CBC thành công! Khôi phục gói ICMP nội bộ.`);
+        addLog(`[PC-2] Nhận ICMP Echo Request và gửi ICMP Echo Reply trở lại!`, 'log-success');
+      }, 1100);
+    }
+
+    function simulateUnprotectedTraffic() {
+      addLog(`[PC-1] Gửi gói tin truy vấn DNS (UDP 53) hoặc ICMP tới máy chủ bên ngoài (8.8.8.8)...`, 'log-purple');
+      
+      setTimeout(() => {
+        addLog(`[Router 1] Tra cứu SPD (Security Policy Database) và Crypto ACL:`, 'log-warn');
+        addLog(`  [!] CẢNH BÁO: Địa chỉ đích 8.8.8.8 KHÔNG KHỚP dải mạng bảo vệ trong Crypto ACL!`, 'log-error');
+        addLog(`  [ACTION: BYPASS IPSEC] Lưu lượng không thuộc diện bảo vệ (Not Interesting Traffic)!`, 'log-warn');
+        addLog(`  - Không bọc ESP, không mã hóa AES, không sinh ICV!`);
+      }, 350);
+
+      setTimeout(() => {
+        addLog(`[WAN Wire] Gói tin truyền dưới dạng VĂN BẢN RÕ RÀNG (Clear-text IP packet):`, 'log-error');
+        addLog(`  - Địa chỉ IP thực tế và toàn bộ dữ liệu DNS/ICMP bị phơi bày 100%!`);
+        addLog(`  - Kẻ tấn công (Sniffer) bắt trọn vẹn thông tin mà không gặp bất kỳ mã hóa nào!`, 'log-error');
+        addLog(`===> [MINH CHỨNG] IPsec chỉ bảo vệ lưu lượng ĐÃ ĐƯỢC CẤU HÌNH trong chính sách!`, 'log-purple');
+      }, 750);
+    }
+
+    function simulateReplayAttack() {
+      addLog(`[ATTACK TRIGGERED] Kẻ tấn công Man-in-the-Middle bắt gói tin ESP Seq=${lastLegitSeq} và PHÁT LẠI lần 2!`, 'log-error');
+      
+      setTimeout(() => {
+        addLog(`[Router 2] Nhận gói tin ESP tái phát:`, 'log-warn');
+        addLog(`  + Tra cứu Anti-Replay Sliding Window: Sequence Number ${lastLegitSeq} ĐÃ TỒN TẠI TRONG BITMAP!`, 'log-error');
+        addLog(`  + [ACTION] CƠ CHẾ PHÒNG VỆ KÍCH HOẠT: DROP PACKET NGAY LẬP TỨC!`, 'log-error');
+        addLog(`  ===> Tấn công Replay Attack bị ngăn chặn hoàn toàn!`, 'log-success');
+      }, 500);
+    }
+
+    function simulateTamperingAttack() {
+      addLog(`[ATTACK TRIGGERED] Kẻ tấn công trên đường WAN cố tình sửa đổi 1 byte trong Ciphertext!`, 'log-error');
+
+      setTimeout(() => {
+        addLog(`[Router 2] Nhận gói tin ESP bị can thiệp:`, 'log-warn');
+        addLog(`  + Tính toán lại ICV đối chiếu với Auth Data nhận được...`);
+        addLog(`  + [LỖI TOÀN VẸN] Calculated ICV != Received ICV! Mã băm không khớp!`, 'log-error');
+        addLog(`  + [ACTION] DROP PACKET! Hủy bỏ gói tin trước khi cho phép giải mã!`, 'log-error');
+        addLog(`  ===> Dữ liệu giả mạo bị loại bỏ thành công!`, 'log-success');
+      }, 500);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+name: CI Pull Request Check — SecTunnel IPSec
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Crypto Core, API, Daemons, Infra Synth & Security Experiments (E1-E3)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install fastapi uvicorn sqlalchemy httpx pytest cryptography pydantic
+
+      # 1. Kiểm tra Lõi mật mã & Pipeline Daemons
+      - name: Run Crypto Core & Pipeline Daemon Unit Tests
+        run: |
+          pytest pipeline/tests -q
+
+      # 2. Kiểm tra Backend REST API & Database Migrations
+      - name: Run Backend API & SPD/SAD Contract Tests
+        run: |
+          pytest backend/tests -q
+
+      # 3. Kiểm tra Infrastructure Stack Synth & Multi-Vendor Config Compiler
+      - name: Run Infra Tests & Synth 5 VPN Stacks
+        run: |
+          pytest infra/tests -q
+          python infra/app.py
+
+      # 4. Chạy 3 Thực nghiệm Mật mã & An toàn thông tin (E1, E2, E3) + E2E
+      - name: Run E1 (Crypto Throughput), E2 (Fault Recovery), E3 (Zero-Trust & Attacks) & E2E
+        run: |
+          python scripts/test_e1_throughput.py
+          python scripts/test_e2_fault_recovery.py
+          python scripts/test_e3_security.py
+          python scripts/e2e_dev.py all

@@ -1,0 +1,66 @@
+{
+  "experiment": "E3_CRYPTOGRAPHIC_SECURITY_AND_ZERO_TRUST",
+  "attack_scenarios": [
+    {
+      "id": "E3-01",
+      "scenario": "Replay Attack (64-bit Anti-Replay Sliding Window)",
+      "rfc_reference": "RFC 4303 Section 3.4.3",
+      "attacks_tested": 2,
+      "blocked": 2,
+      "mitigation_rate": "100.0%",
+      "status": "PASS"
+    },
+    {
+      "id": "E3-02",
+      "scenario": "Integrity Tampering & Bit-Flipping + Anti-Replay Window Poisoning Protection",
+      "rfc_reference": "RFC 4303 Section 3.3.3",
+      "attacks_tested": 2,
+      "blocked": 2,
+      "window_poisoning_prevented": true,
+      "mitigation_rate": "100.0%",
+      "status": "PASS"
+    },
+    {
+      "id": "E3-03",
+      "scenario": "Gateway Spoofing & SPI Hijacking",
+      "rfc_reference": "RFC 4301 Section 4.4.2",
+      "attacks_tested": 1,
+      "blocked": 1,
+      "mitigation_rate": "100.0%",
+      "status": "PASS"
+    },
+    {
+      "id": "E3-04",
+      "scenario": "IKEv2 Half-Open DoS Flood & Stateless Cookie Challenge",
+      "rfc_reference": "RFC 7296 Section 2.6",
+      "status": "PASS",
+      "cookie_challenge_hex": "8B26552BFD0F559EE3BFE9ACD310F742"
+    },
+    {
+      "id": "E3-05",
+      "scenario": "PMTU Blackhole Detection & TCP MSS Clamping (1360B)",
+      "rfc_reference": "RFC 4301 Section 8 & RFC 7383",
+      "status": "PASS",
+      "wire_size": 1548
+    },
+    {
+      "id": "E3-06",
+      "scenario": "IKEv1 Aggressive Mode Offline PSK Crack vs IKEv2 Encrypted Auth",
+      "rfc_reference": "NIST SP 800-77 Rev 1 Section 4.2",
+      "cracked_ikev1_psk": "Admin@123",
+      "crack_time_ms": 0.014,
+      "ikev2_protected": true,
+      "status": "VULNERABILITY_CONFIRMED_IN_IKEV1"
+    },
+    {
+      "id": "E3-07",
+      "scenario": "Strict SPD 5-Tuple Selector Policy Verification (PROTECT vs BYPASS vs DISCARD)",
+      "rfc_reference": "RFC 4301 Section 5.1",
+      "status": "VERIFIED"
+    }
+  ],
+  "api_jwt_protection": true,
+  "rbac_key_isolation": true,
+  "outsider_404_isolation": true,
+  "all_passed": true
+}

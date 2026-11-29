@@ -1,0 +1,3278 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SecTunnel IPSec Cryptographic & VPN Control Plane API",
+    "description": "Hợp đồng REST API chuẩn SRS v1.1 mục 6.6 cho học phần Mật mã và An toàn thông tin: Quản lý Topology, SPD Policies (RFC 4301), Bắt tay IKEv2 (RFC 7296), Đóng gói/Giải mã ESP/AH/NAT-T (RFC 4303/4302/3948), Cửa sổ trượt Anti-Replay 64-bit, Xuất Wireshark PCAP và Trợ lý Kiểm toán An ninh (Ask the Security Advisor).",
+    "version": "1.1.0"
+  },
+  "paths": {
+    "/api/topologies": {
+      "post": {
+        "tags": [
+          "topologies & spd"
+        ],
+        "summary": "Tạo không gian mạng VPN (Quản trị viên)",
+        "operationId": "create_topology_api_topologies_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopologyCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopologyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "topologies & spd"
+        ],
+        "summary": "Danh sách các không gian mạng VPN của tôi",
+        "operationId": "my_topologies_api_topologies_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TopologyOut"
+                  },
+                  "title": "Response My Topologies Api Topologies Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/topologies/join": {
+      "post": {
+        "tags": [
+          "topologies & spd"
+        ],
+        "summary": "Tham gia không gian mạng bằng mã join_code (Kiểm toán / Sinh viên)",
+        "operationId": "join_topology_api_topologies_join_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopologyJoin"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopologyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/topologies/{topology_id}/spd": {
+      "get": {
+        "tags": [
+          "topologies & spd"
+        ],
+        "summary": "Danh sách các luật trong bảng Chính sách Bảo mật (SPD)",
+        "operationId": "list_spd_api_topologies__topology_id__spd_get",
+        "parameters": [
+          {
+            "name": "topology_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Topology Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SPDRuleOut"
+                  },
+                  "title": "Response List Spd Api Topologies  Topology Id  Spd Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "topologies & spd"
+        ],
+        "summary": "Thêm luật mới vào Cơ sở dữ liệu Chính sách Bảo mật SPD (Quản trị viên)",
+        "operationId": "add_spd_rule_api_topologies__topology_id__spd_post",
+        "parameters": [
+          {
+            "name": "topology_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Topology Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SPDRuleCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SPDRuleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/topologies/{topology_id}/tunnels": {
+      "get": {
+        "tags": [
+          "topologies & spd"
+        ],
+        "summary": "Danh sách các đường hầm IPSec trong Topology",
+        "operationId": "list_tunnels_api_topologies__topology_id__tunnels_get",
+        "parameters": [
+          {
+            "name": "topology_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Topology Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TunnelSummary"
+                  },
+                  "title": "Response List Tunnels Api Topologies  Topology Id  Tunnels Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "topologies & spd"
+        ],
+        "summary": "Tạo đường hầm IPSec mới và thực thi bắt tay IKEv2 khởi tạo SA (Quản trị viên)",
+        "operationId": "create_tunnel_api_topologies__topology_id__tunnels_post",
+        "parameters": [
+          {
+            "name": "topology_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Topology Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TunnelCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TunnelSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/topologies/{topology_id}/search": {
+      "get": {
+        "tags": [
+          "topologies & spd"
+        ],
+        "summary": "Tìm kiếm toàn văn (có dấu & không dấu) trong nhật ký kiểm toán an ninh (FR-13)",
+        "operationId": "search_api_topologies__topology_id__search_get",
+        "parameters": [
+          {
+            "name": "topology_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Topology Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}": {
+      "get": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Thông tin chi tiết đường hầm, 3 cột trạng thái, khóa công khai và nhật ký kiểm toán",
+        "operationId": "get_tunnel_api_tunnels__tunnel_id__get",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TunnelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}/status": {
+      "get": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Ba cột trạng thái và bitmap 64-bit, dùng cho polling 3 giây",
+        "operationId": "get_status_api_tunnels__tunnel_id__status_get",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TunnelStatusBlock"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}/keys": {
+      "get": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Xem cây khóa mật mã IKEv2 7 nhánh và KEYMAT (Chỉ Quản trị viên - Sinh viên gọi bị 403)",
+        "operationId": "get_tunnel_keys_api_tunnels__tunnel_id__keys_get",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyMaterialOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}/rekey": {
+      "post": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Chủ động xoay khóa Child SA Make-before-Break (Quản trị viên)",
+        "operationId": "trigger_rekey_api_tunnels__tunnel_id__rekey_post",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TunnelStatusBlock"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}/close": {
+      "post": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Đóng đường hầm IPSec và thu hồi SA (Quản trị viên)",
+        "operationId": "close_tunnel_api_tunnels__tunnel_id__close_post",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TunnelStatusBlock"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}/simulate-packet": {
+      "post": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Bắn gói tin thử nghiệm (Hợp lệ hoặc Tấn công Replay/Tamper/Spoof) qua đường hầm",
+        "operationId": "simulate_packet_api_tunnels__tunnel_id__simulate_packet_post",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PacketSimulateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacketSimulateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}/audit-logs": {
+      "get": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Danh sách các bản ghi kiểm toán an ninh của đường hầm",
+        "operationId": "get_audit_logs_api_tunnels__tunnel_id__audit_logs_get",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEventOut"
+                  },
+                  "title": "Response Get Audit Logs Api Tunnels  Tunnel Id  Audit Logs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}/pcap": {
+      "get": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Xuất và bóc tách file Wireshark PCAP của đường hầm",
+        "operationId": "export_and_dissect_pcap_api_tunnels__tunnel_id__pcap_get",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PCAPDissectionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}/configs": {
+      "get": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Sinh bộ cấu hình Multi-Vendor 5 hãng cho đường hầm (FR-16)",
+        "operationId": "get_multivendor_configs_api_tunnels__tunnel_id__configs_get",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MultiVendorConfigsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}/ask": {
+      "post": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Ask the Security Advisor (FR-15)",
+        "operationId": "ask_security_advisor_api_tunnels__tunnel_id__ask_post",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}/ike-wire-trace": {
+      "get": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Phân tích nhị phân mức byte của 4 gói bắt tay IKEv2 (IKE_SA_INIT & IKE_AUTH SK Payload + X.509 PKI)",
+        "operationId": "get_ikev2_wire_trace_api_tunnels__tunnel_id__ike_wire_trace_get",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Ikev2 Wire Trace Api Tunnels  Tunnel Id  Ike Wire Trace Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}/run-security-audit": {
+      "post": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Thực thi tự động toàn bộ 7 kịch bản tấn công Thực nghiệm E3 trên đường hầm",
+        "operationId": "run_full_security_audit_api_tunnels__tunnel_id__run_security_audit_post",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Run Full Security Audit Api Tunnels  Tunnel Id  Run Security Audit Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnels/{tunnel_id}/pcap/download": {
+      "get": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Tải file nhị phân Wireshark .pcap của đường hầm về máy",
+        "operationId": "download_pcap_binary_api_tunnels__tunnel_id__pcap_download_get",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/experiments/run/{exp_id}": {
+      "post": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Chạy trực tiếp Thực nghiệm E1 (Throughput), E2 (Fault Recovery) hoặc E3 (Security Audit) từ giao diện Web",
+        "operationId": "run_live_experiment_api_experiments_run__exp_id__post",
+        "parameters": [
+          {
+            "name": "exp_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Exp Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Run Live Experiment Api Experiments Run  Exp Id  Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AskIn": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Question",
+            "examples": [
+              "Tại sao gói tin Replay bị chặn bởi cửa sổ trượt 64-bit?"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AskIn"
+      },
+      "AskOut": {
+        "properties": {
+          "grounded": {
+            "type": "boolean",
+            "title": "Grounded"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer",
+            "description": "null khi không tìm thấy dữ liệu trong nhật ký đường hầm"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Citations",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "grounded"
+        ],
+        "title": "AskOut"
+      },
+      "AuditEventOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "tunnel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tunnel Id"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "spi": {
+            "type": "string",
+            "title": "Spi"
+          },
+          "seq_num": {
+            "type": "integer",
+            "title": "Seq Num"
+          },
+          "src_ip": {
+            "type": "string",
+            "title": "Src Ip"
+          },
+          "dst_ip": {
+            "type": "string",
+            "title": "Dst Ip"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tunnel_id",
+          "category",
+          "verdict",
+          "severity",
+          "spi",
+          "seq_num",
+          "src_ip",
+          "dst_ip",
+          "detail",
+          "created_at"
+        ],
+        "title": "AuditEventOut"
+      },
+      "AuditStatus": {
+        "type": "string",
+        "enum": [
+          "CLEAN",
+          "PROTECTED",
+          "UNDER_ATTACK",
+          "MITIGATED"
+        ],
+        "title": "AuditStatus"
+      },
+      "ChildSAStatus": {
+        "type": "string",
+        "enum": [
+          "NONE",
+          "ACTIVE",
+          "REKEYING",
+          "EXPIRED",
+          "FAILED"
+        ],
+        "title": "ChildSAStatus"
+      },
+      "Citation": {
+        "properties": {
+          "event_id": {
+            "type": "integer",
+            "title": "Event Id"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "spi": {
+            "type": "string",
+            "title": "Spi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "category",
+          "spi"
+        ],
+        "title": "Citation"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "IKEStatus": {
+        "type": "string",
+        "enum": [
+          "IDLE",
+          "INIT_DONE",
+          "ESTABLISHED",
+          "REKEYING",
+          "DOWN"
+        ],
+        "title": "IKEStatus"
+      },
+      "KeyMaterialOut": {
+        "properties": {
+          "tunnel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tunnel Id"
+          },
+          "cipher_suite": {
+            "type": "string",
+            "title": "Cipher Suite"
+          },
+          "dh_group": {
+            "type": "string",
+            "title": "Dh Group"
+          },
+          "spi_i": {
+            "type": "string",
+            "title": "Spi I"
+          },
+          "spi_r": {
+            "type": "string",
+            "title": "Spi R"
+          },
+          "spi_out": {
+            "type": "string",
+            "title": "Spi Out"
+          },
+          "spi_in": {
+            "type": "string",
+            "title": "Spi In"
+          },
+          "skeyseed": {
+            "type": "string",
+            "title": "Skeyseed"
+          },
+          "sk_d": {
+            "type": "string",
+            "title": "Sk D"
+          },
+          "sk_ai": {
+            "type": "string",
+            "title": "Sk Ai"
+          },
+          "sk_ar": {
+            "type": "string",
+            "title": "Sk Ar"
+          },
+          "sk_ei": {
+            "type": "string",
+            "title": "Sk Ei"
+          },
+          "sk_er": {
+            "type": "string",
+            "title": "Sk Er"
+          },
+          "sk_pi": {
+            "type": "string",
+            "title": "Sk Pi"
+          },
+          "sk_pr": {
+            "type": "string",
+            "title": "Sk Pr"
+          },
+          "enc_key_i2r_preview": {
+            "type": "string",
+            "title": "Enc Key I2R Preview"
+          },
+          "auth_key_i2r_preview": {
+            "type": "string",
+            "title": "Auth Key I2R Preview"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tunnel_id",
+          "cipher_suite",
+          "dh_group",
+          "spi_i",
+          "spi_r",
+          "spi_out",
+          "spi_in",
+          "skeyseed",
+          "sk_d",
+          "sk_ai",
+          "sk_ar",
+          "sk_ei",
+          "sk_er",
+          "sk_pi",
+          "sk_pr",
+          "enc_key_i2r_preview",
+          "auth_key_i2r_preview"
+        ],
+        "title": "KeyMaterialOut"
+      },
+      "MultiVendorConfigsOut": {
+        "properties": {
+          "tunnel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tunnel Id"
+          },
+          "vendors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Vendors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tunnel_id",
+          "vendors"
+        ],
+        "title": "MultiVendorConfigsOut"
+      },
+      "PCAPDissectionOut": {
+        "properties": {
+          "tunnel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tunnel Id"
+          },
+          "pcap_path": {
+            "type": "string",
+            "title": "Pcap Path"
+          },
+          "packet_count": {
+            "type": "integer",
+            "title": "Packet Count"
+          },
+          "packets": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Packets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tunnel_id",
+          "pcap_path",
+          "packet_count",
+          "packets"
+        ],
+        "title": "PCAPDissectionOut"
+      },
+      "PacketSimulateIn": {
+        "properties": {
+          "src_ip": {
+            "type": "string",
+            "title": "Src Ip",
+            "default": "192.168.1.100",
+            "examples": [
+              "192.168.1.100"
+            ]
+          },
+          "dst_ip": {
+            "type": "string",
+            "title": "Dst Ip",
+            "default": "192.168.2.100",
+            "examples": [
+              "192.168.2.100",
+              "8.8.8.8"
+            ]
+          },
+          "protocol": {
+            "type": "integer",
+            "title": "Protocol",
+            "description": "1 = ICMP, 6 = TCP, 17 = UDP",
+            "default": 1
+          },
+          "payload_text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Payload Text",
+            "default": "TOP_SECRET_BANK_SWIFT_TRANSACTION_2026"
+          },
+          "attack_mode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "replay",
+              "tamper_ciphertext",
+              "tamper_icv",
+              "spoof_spi"
+            ],
+            "title": "Attack Mode",
+            "default": "none"
+          },
+          "df_bit": {
+            "type": "boolean",
+            "title": "Df Bit",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "PacketSimulateIn"
+      },
+      "PacketSimulateOut": {
+        "properties": {
+          "spd_action": {
+            "type": "string",
+            "title": "Spd Action"
+          },
+          "spd_rule": {
+            "type": "string",
+            "title": "Spd Rule"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict"
+          },
+          "audit_status": {
+            "$ref": "#/components/schemas/AuditStatus"
+          },
+          "spi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spi"
+          },
+          "seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seq"
+          },
+          "cipher_suite": {
+            "type": "string",
+            "title": "Cipher Suite"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "nat_traversal": {
+            "type": "boolean",
+            "title": "Nat Traversal"
+          },
+          "original_size": {
+            "type": "integer",
+            "title": "Original Size"
+          },
+          "wire_size": {
+            "type": "integer",
+            "title": "Wire Size"
+          },
+          "overhead_bytes": {
+            "type": "integer",
+            "title": "Overhead Bytes"
+          },
+          "anti_replay_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anti Replay Status"
+          },
+          "anti_replay_bitmap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anti Replay Bitmap"
+          },
+          "icv": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icv"
+          },
+          "cleartext_hex": {
+            "type": "string",
+            "title": "Cleartext Hex"
+          },
+          "wire_hex": {
+            "type": "string",
+            "title": "Wire Hex"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "spd_action",
+          "spd_rule",
+          "verdict",
+          "audit_status",
+          "cipher_suite",
+          "mode",
+          "nat_traversal",
+          "original_size",
+          "wire_size",
+          "overhead_bytes",
+          "cleartext_hex",
+          "wire_hex",
+          "detail"
+        ],
+        "title": "PacketSimulateOut"
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "teacher",
+          "student"
+        ],
+        "title": "Role"
+      },
+      "SPDAction": {
+        "type": "string",
+        "enum": [
+          "PROTECT",
+          "BYPASS",
+          "DISCARD"
+        ],
+        "title": "SPDAction"
+      },
+      "SPDRuleCreate": {
+        "properties": {
+          "priority": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 1.0,
+            "title": "Priority",
+            "default": 10,
+            "examples": [
+              10
+            ]
+          },
+          "action": {
+            "$ref": "#/components/schemas/SPDAction",
+            "default": "PROTECT"
+          },
+          "src_subnet": {
+            "type": "string",
+            "title": "Src Subnet",
+            "default": "192.168.1.0/24",
+            "examples": [
+              "192.168.1.0/24"
+            ]
+          },
+          "dst_subnet": {
+            "type": "string",
+            "title": "Dst Subnet",
+            "default": "192.168.2.0/24",
+            "examples": [
+              "192.168.2.0/24"
+            ]
+          },
+          "protocol": {
+            "type": "string",
+            "title": "Protocol",
+            "default": "ANY",
+            "examples": [
+              "ANY",
+              "ICMP",
+              "TCP",
+              "UDP"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Description",
+            "default": "Bảo vệ lưu lượng nội bộ qua đường hầm IPSec ESP"
+          }
+        },
+        "type": "object",
+        "title": "SPDRuleCreate"
+      },
+      "SPDRuleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "topology_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Topology Id"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority"
+          },
+          "action": {
+            "$ref": "#/components/schemas/SPDAction"
+          },
+          "src_subnet": {
+            "type": "string",
+            "title": "Src Subnet"
+          },
+          "dst_subnet": {
+            "type": "string",
+            "title": "Dst Subnet"
+          },
+          "protocol": {
+            "type": "string",
+            "title": "Protocol"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "topology_id",
+          "priority",
+          "action",
+          "src_subnet",
+          "dst_subnet",
+          "protocol",
+          "description",
+          "created_at"
+        ],
+        "title": "SPDRuleOut"
+      },
+      "SearchHit": {
+        "properties": {
+          "tunnel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tunnel Id"
+          },
+          "tunnel_title": {
+            "type": "string",
+            "title": "Tunnel Title"
+          },
+          "event_id": {
+            "type": "integer",
+            "title": "Event Id"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict"
+          },
+          "spi": {
+            "type": "string",
+            "title": "Spi"
+          },
+          "snippet": {
+            "type": "string",
+            "title": "Snippet",
+            "description": "Đoạn nhật ký có từ khóa, đánh dấu bằng <b>…</b>"
+          },
+          "rank": {
+            "type": "number",
+            "title": "Rank"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tunnel_id",
+          "tunnel_title",
+          "event_id",
+          "category",
+          "verdict",
+          "spi",
+          "snippet",
+          "rank"
+        ],
+        "title": "SearchHit"
+      },
+      "SearchOut": {
+        "properties": {
+          "q": {
+            "type": "string",
+            "title": "Q"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "type": "array",
+            "title": "Hits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "q",
+          "hits"
+        ],
+        "title": "SearchOut"
+      },
+      "TopologyCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "examples": [
+              "Mật mã & An toàn thông tin - Hệ thống VPN Liên Chi Nhánh"
+            ]
+          },
+          "local_gw_ip": {
+            "type": "string",
+            "title": "Local Gw Ip",
+            "default": "203.0.113.1",
+            "examples": [
+              "203.0.113.1"
+            ]
+          },
+          "remote_gw_ip": {
+            "type": "string",
+            "title": "Remote Gw Ip",
+            "default": "203.0.113.6",
+            "examples": [
+              "203.0.113.6"
+            ]
+          },
+          "local_lan_cidr": {
+            "type": "string",
+            "title": "Local Lan Cidr",
+            "default": "192.168.1.0/24",
+            "examples": [
+              "192.168.1.0/24"
+            ]
+          },
+          "remote_lan_cidr": {
+            "type": "string",
+            "title": "Remote Lan Cidr",
+            "default": "192.168.2.0/24",
+            "examples": [
+              "192.168.2.0/24"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "TopologyCreate"
+      },
+      "TopologyJoin": {
+        "properties": {
+          "join_code": {
+            "type": "string",
+            "maxLength": 12,
+            "minLength": 6,
+            "title": "Join Code",
+            "examples": [
+              "IPSEC6"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "join_code"
+        ],
+        "title": "TopologyJoin"
+      },
+      "TopologyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "join_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Join Code",
+            "description": "Chỉ trả về cho Quản trị viên (teacher) của Topology"
+          },
+          "my_role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "local_gw_ip": {
+            "type": "string",
+            "title": "Local Gw Ip"
+          },
+          "remote_gw_ip": {
+            "type": "string",
+            "title": "Remote Gw Ip"
+          },
+          "local_lan_cidr": {
+            "type": "string",
+            "title": "Local Lan Cidr"
+          },
+          "remote_lan_cidr": {
+            "type": "string",
+            "title": "Remote Lan Cidr"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "my_role",
+          "local_gw_ip",
+          "remote_gw_ip",
+          "local_lan_cidr",
+          "remote_lan_cidr",
+          "created_at"
+        ],
+        "title": "TopologyOut"
+      },
+      "TunnelCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "examples": [
+              "Đường hầm Site-to-Site HQ <-> Branch (IKEv2 + ESP AES-256-GCM)"
+            ]
+          },
+          "cipher_suite": {
+            "type": "string",
+            "enum": [
+              "aes-256-gcm",
+              "aes-256-cbc-sha256",
+              "chacha20-poly1305"
+            ],
+            "title": "Cipher Suite",
+            "default": "aes-256-gcm"
+          },
+          "ipsec_mode": {
+            "type": "string",
+            "enum": [
+              "tunnel",
+              "transport"
+            ],
+            "title": "Ipsec Mode",
+            "default": "tunnel"
+          },
+          "protocol_type": {
+            "type": "string",
+            "enum": [
+              "esp",
+              "ah"
+            ],
+            "title": "Protocol Type",
+            "default": "esp"
+          },
+          "nat_traversal": {
+            "type": "boolean",
+            "title": "Nat Traversal",
+            "default": false
+          },
+          "dh_group": {
+            "type": "integer",
+            "title": "Dh Group",
+            "description": "RFC 3526 Group 14 (2048-bit MODP) hoặc Group 19 (ECDH-256)",
+            "default": 14
+          },
+          "scheduled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "TunnelCreate"
+      },
+      "TunnelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "topology_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Topology Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "cipher_suite": {
+            "type": "string",
+            "title": "Cipher Suite"
+          },
+          "ipsec_mode": {
+            "type": "string",
+            "title": "Ipsec Mode"
+          },
+          "protocol_type": {
+            "type": "string",
+            "title": "Protocol Type"
+          },
+          "nat_traversal": {
+            "type": "boolean",
+            "title": "Nat Traversal"
+          },
+          "dh_group": {
+            "type": "integer",
+            "title": "Dh Group"
+          },
+          "scheduled_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TunnelStatusBlock"
+          },
+          "executive_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executive Summary",
+            "description": "Báo cáo tóm tắt mật mã và kiểm toán an ninh của đường hầm"
+          },
+          "ike_public_metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Ike Public Metadata"
+          },
+          "audit_events": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEventOut"
+            },
+            "type": "array",
+            "title": "Audit Events"
+          },
+          "failed_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Step"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "topology_id",
+          "title",
+          "cipher_suite",
+          "ipsec_mode",
+          "protocol_type",
+          "nat_traversal",
+          "dh_group",
+          "scheduled_at",
+          "status"
+        ],
+        "title": "TunnelOut"
+      },
+      "TunnelStatusBlock": {
+        "properties": {
+          "ike_status": {
+            "$ref": "#/components/schemas/IKEStatus"
+          },
+          "child_sa_status": {
+            "$ref": "#/components/schemas/ChildSAStatus"
+          },
+          "audit_status": {
+            "$ref": "#/components/schemas/AuditStatus"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "established_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Established At",
+            "description": "Mốc hoàn tất IKE_AUTH; đồng hồ thời gian sống của SA đếm từ đây"
+          },
+          "peer_online": {
+            "type": "boolean",
+            "title": "Peer Online",
+            "description": "Trạng thái tín hiệu DPD tức thời; false khi mất kết nối tạm thời nhưng chưa đóng tunnel",
+            "default": false
+          },
+          "active_spi_out": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Spi Out"
+          },
+          "active_spi_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Spi In"
+          },
+          "rekey_count": {
+            "type": "integer",
+            "title": "Rekey Count",
+            "default": 0
+          },
+          "anti_replay_max_seq": {
+            "type": "integer",
+            "title": "Anti Replay Max Seq",
+            "default": 0
+          },
+          "anti_replay_bitmap_bin": {
+            "type": "string",
+            "title": "Anti Replay Bitmap Bin",
+            "default": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "pkts_encrypted": {
+            "type": "integer",
+            "title": "Pkts Encrypted",
+            "default": 0
+          },
+          "bytes_encrypted": {
+            "type": "integer",
+            "title": "Bytes Encrypted",
+            "default": 0
+          },
+          "pkts_decrypted": {
+            "type": "integer",
+            "title": "Pkts Decrypted",
+            "default": 0
+          },
+          "bytes_decrypted": {
+            "type": "integer",
+            "title": "Bytes Decrypted",
+            "default": 0
+          },
+          "pkts_dropped": {
+            "type": "integer",
+            "title": "Pkts Dropped",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "ike_status",
+          "child_sa_status",
+          "audit_status",
+          "updated_at"
+        ],
+        "title": "TunnelStatusBlock"
+      },
+      "TunnelSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "topology_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Topology Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "cipher_suite": {
+            "type": "string",
+            "title": "Cipher Suite"
+          },
+          "ipsec_mode": {
+            "type": "string",
+            "title": "Ipsec Mode"
+          },
+          "protocol_type": {
+            "type": "string",
+            "title": "Protocol Type"
+          },
+          "nat_traversal": {
+            "type": "boolean",
+            "title": "Nat Traversal"
+          },
+          "dh_group": {
+            "type": "integer",
+            "title": "Dh Group"
+          },
+          "scheduled_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TunnelStatusBlock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "topology_id",
+          "title",
+          "cipher_suite",
+          "ipsec_mode",
+          "protocol_type",
+          "nat_traversal",
+          "dh_group",
+          "scheduled_at",
+          "status"
+        ],
+        "title": "TunnelSummary"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

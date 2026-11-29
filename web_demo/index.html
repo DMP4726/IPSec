@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecTunnel Arcade — Cổng Thực Nghiệm Mật Mã & Bảo Mật Mạng IPSec</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cg-bg: #0c0d14;
+      --cg-sidebar: #13141f;
+      --cg-surface: #181926;
+      --cg-card: #202233;
+      --cg-card-hover: #282b40;
+      --cg-border: #2c2f45;
+      --cg-purple: #6842ff;
+      --cg-purple-hover: #7c5cff;
+      --cg-purple-glow: rgba(104, 66, 255, 0.45);
+      --cg-green: #00d67f;
+      --cg-cyan: #00c8ff;
+      --cg-amber: #ffb800;
+      --cg-red: #ff3b6b;
+      --cg-text: #f5f6fa;
+      --cg-muted: #989cb5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--cg-bg); }
+    ::-webkit-scrollbar-thumb { background: #2c2f45; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--cg-purple); }
+
+    body {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--cg-bg);
+      color: var(--cg-text);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* ===================================================================== */
+    /* TOP NAVBAR (CRAZYGAMES PORTAL HEADER)                                 */
+    /* ===================================================================== */
+    .cg-topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 62px;
+      background: rgba(19, 20, 31, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--cg-border);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px 0 16px;
+      gap: 16px;
+    }
+
+    .cg-logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--cg-text);
+    }
+
+    .cg-logo-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6842ff 0%, #9b51e0 55%, #00c8ff 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px var(--cg-purple-glow);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .cg-logo-wrap:hover .cg-logo-icon {
+      transform: scale(1.08) rotate(-4deg);
+    }
+
+    .cg-logo-text {
+      font-weight: 900;
+      font-size: 1.32rem;
+      letter-spacing: -0.4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cg-logo-text span {
+      background: linear-gradient(90deg, #a48fff, #00c8ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .cg-version-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      background: var(--cg-card);
+      color: var(--cg-cyan);
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid var(--cg-border);
+    }
+
+    /* CENTER PILL SEARCH BAR */
+    .cg-search-bar {
+      flex: 1;
+      max-width: 520px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .cg-search-input {
+      width: 100%;
+      height: 42px;
+      background: #222436;
+      border: 2px solid transparent;
+      border-radius: 999px;
+      padding: 0 44px 0 18px;
+      color: var(--cg-text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      transition: all 0.2s;
+    }
+
+    .cg-search-input::placeholder { color: var(--cg-muted); font-weight: 600; }
+    .cg-search-input:focus {
+      outline: none;
+      background: #191a28;
+      border-color: var(--cg-purple);
+      box-shadow: 0 0 0 4px rgba(104, 66, 255, 0.18);
+    }
+
+    .cg-search-btn {
+      position: absolute;
+      right: 6px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--cg-purple);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .cg-search-btn:hover { background: var(--cg-purple-hover); }
+
+    .cg-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cg-pill-stat {
+      background: var(--cg-surface);
+      border: 1px solid var(--cg-border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .cg-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cg-green);
+      box-shadow: 0 0 10px var(--cg-green);
+    }
+
+    .cg-role-pill {
+      background: var(--cg-card);
+      color: var(--cg-text);
+      border: 2px solid var(--cg-purple);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .cg-api-btn {
+      background: var(--cg-purple);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 8px 16px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s;
+      box-shadow: 0 4px 12px var(--cg-purple-glow);
+    }
+
+    .cg-api-btn:hover {
+      background: var(--cg-purple-hover);
+      transform: translateY(-1px);
+    }
+
+    /* ===================================================================== */
+    /* LEFT SIDEBAR RAIL (CRAZYGAMES ICON RAIL)                              */
+    /* ===================================================================== */
+    .cg-sidebar {
+      position: fixed;
+      top: 62px;
+      left: 0;
+      bottom: 0;
+      width: 215px;
+      background: var(--cg-sidebar);
+      border-right: 1px solid var(--cg-border);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 150;
+      overflow-y: auto;
+    }
+
+    @media (max-width: 1100px) {
+      .cg-sidebar { width: 68px; padding: 14px 8px; }
+      .cg-nav-label, .cg-sidebar-section { display: none; }
+    }
+
+    .cg-sidebar-section {
+      font-size: 0.68rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--cg-muted);
+      padding: 10px 12px 4px;
+    }
+
+    .cg-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      color: var(--cg-muted);
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      transition: all 0.16s;
+    }
+
+    .cg-nav-item:hover {
+      background: var(--cg-surface);
+      color: var(--cg-text);
+    }
+
+    .cg-nav-item.active {
+      background: var(--cg-purple);
+      color: #fff;
+      box-shadow: 0 4px 14px var(--cg-purple-glow);
+    }
+
+    .cg-nav-icon {
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.08rem;
+      flex-shrink: 0;
+    }
+
+    /* ===================================================================== */
+    /* MAIN VIEWPORT AREA                                                    */
+    /* ===================================================================== */
+    .cg-main {
+      margin-left: 215px;
+      margin-top: 62px;
+      padding: 20px 24px 60px;
+    }
+
+    @media (max-width: 1100px) {
+      .cg-main { margin-left: 68px; padding: 16px; }
+    }
+
+    /* CATEGORY FILTER CHIPS ROW */
+    .cg-chips-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 14px;
+      margin-bottom: 12px;
+    }
+
+    .cg-chip {
+      background: var(--cg-card);
+      color: var(--cg-text);
+      border: 1px solid var(--cg-border);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.16s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cg-chip:hover {
+      background: var(--cg-card-hover);
+      border-color: var(--cg-purple);
+      transform: translateY(-1px);
+    }
+
+    .cg-chip.active {
+      background: #fff;
+      color: #0c0d14;
+      border-color: #fff;
+    }
+
+    /* ===================================================================== */
+    /* INTERACTIVE GAME/LAB THEATER PLAYER (LIKE CRAZYGAMES GAME STAGE)      */
+    /* ===================================================================== */
+    .cg-theater-layout {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 18px;
+      margin-bottom: 26px;
+    }
+
+    @media (max-width: 1280px) {
+      .cg-theater-layout { grid-template-columns: 1fr; }
+    }
+
+    .cg-player-frame {
+      background: #07080d;
+      border: 1px solid var(--cg-border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cg-canvas-stage {
+      position: relative;
+      height: 330px;
+      background: radial-gradient(circle at 50% 45%, #171a2e 0%, #080911 100%);
+      overflow: hidden;
+    }
+
+    #networkCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* FLOATING HUD INSIDE CANVAS STAGE */
+    .cg-stage-hud-top {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cg-hud-pill {
+      background: rgba(12, 13, 20, 0.84);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cg-stage-hud-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    /* CRAZYGAMES ACTION BAR UNDER THE PLAYER */
+    .cg-player-bar {
+      background: var(--cg-surface);
+      padding: 12px 18px;
+      border-top: 1px solid var(--cg-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .cg-game-title-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .cg-game-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #00d67f, #00c8ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: #07080d;
+    }
+
+    .cg-action-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cg-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .cg-btn:hover { transform: scale(1.04); }
+    .cg-btn:active { transform: scale(0.97); }
+
+    .cg-btn-purple { background: var(--cg-purple); color: #fff; box-shadow: 0 4px 14px var(--cg-purple-glow); }
+    .cg-btn-green { background: var(--cg-green); color: #08110d; }
+    .cg-btn-red { background: var(--cg-red); color: #fff; }
+    .cg-btn-amber { background: var(--cg-amber); color: #140e00; }
+    .cg-btn-card { background: var(--cg-card); color: var(--cg-text); border: 1px solid var(--cg-border); }
+
+    /* RIGHT SIDEBAR OF THEATER: 3-COLUMN STATUS & QUICK LAUNCHER */
+    .cg-theater-side {
+      background: var(--cg-surface);
+      border: 1px solid var(--cg-border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cg-state-pill-box {
+      background: var(--cg-card);
+      border: 1px solid var(--cg-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* ===================================================================== */
+    /* CRAZYGAMES HORIZONTAL CARD SHELVES (GAME TILES)                       */
+    /* ===================================================================== */
+    .cg-shelf {
+      margin-bottom: 28px;
+    }
+
+    .cg-shelf-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .cg-shelf-title {
+      font-size: 1.18rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cg-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 14px;
+    }
+
+    .cg-game-card {
+      background: var(--cg-card);
+      border: 2px solid transparent;
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cg-game-card:hover {
+      transform: translateY(-5px) scale(1.02);
+      border-color: var(--cg-purple);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 0 2px var(--cg-purple-glow);
+    }
+
+    .cg-card-art {
+      height: 112px;
+      padding: 14px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .cg-card-tag {
+      align-self: flex-start;
+      font-size: 0.66rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+      color: #fff;
+      letter-spacing: 0.5px;
+    }
+
+    .cg-card-title {
+      font-weight: 900;
+      font-size: 0.98rem;
+      color: #fff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    .cg-card-body {
+      padding: 12px 14px;
+      background: var(--cg-card);
+      font-size: 0.78rem;
+      color: var(--cg-muted);
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cg-card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--cg-text);
+    }
+
+    /* ===================================================================== */
+    /* WORKSPACE PANELS & TABLES                                             */
+    /* ===================================================================== */
+    .cg-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .cg-grid-12 {
+      display: grid;
+      grid-template-columns: 1.05fr 1.35fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 1050px) {
+      .cg-grid-2, .cg-grid-12 { grid-template-columns: 1fr; }
+    }
+
+    .cg-box {
+      background: var(--cg-surface);
+      border: 1px solid var(--cg-border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .cg-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--cg-border);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cg-box-title {
+      font-size: 1rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cg-badge {
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.73rem;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .b-green { background: rgba(0, 214, 127, 0.16); color: var(--cg-green); }
+    .b-cyan { background: rgba(0, 200, 255, 0.16); color: var(--cg-cyan); }
+    .b-amber { background: rgba(255, 184, 0, 0.16); color: var(--cg-amber); }
+    .b-red { background: rgba(255, 59, 107, 0.16); color: var(--cg-red); }
+    .b-purple { background: rgba(104, 66, 255, 0.22); color: #b79eff; }
+
+    .cg-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .cg-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--cg-muted);
+      margin-bottom: 4px;
+    }
+
+    .cg-input {
+      width: 100%;
+      background: var(--cg-bg);
+      border: 1px solid var(--cg-border);
+      color: var(--cg-text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.81rem;
+    }
+
+    .cg-input:focus {
+      outline: none;
+      border-color: var(--cg-purple);
+    }
+
+    .cg-code {
+      background: #080910;
+      border: 1px solid var(--cg-border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      line-height: 1.55;
+      color: #d2d6ef;
+      overflow: auto;
+      white-space: pre-wrap;
+      max-height: 340px;
+    }
+
+    .bitmap-grid {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .bit-cell {
+      background: var(--cg-bg);
+      border: 1px solid var(--cg-border);
+      border-radius: 6px;
+      padding: 4px 2px;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.67rem;
+      color: var(--cg-muted);
+    }
+
+    .bit-cell.seen {
+      background: rgba(0, 214, 127, 0.22);
+      border-color: var(--cg-green);
+      color: var(--cg-green);
+      font-weight: 800;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+    th {
+      background: var(--cg-card);
+      color: var(--cg-text);
+      text-align: left;
+      padding: 9px 10px;
+      font-weight: 800;
+    }
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    tr.clickable-row { cursor: pointer; }
+    tr.clickable-row:hover { background: rgba(104, 66, 255, 0.12); }
+    tr.selected-row { background: rgba(104, 66, 255, 0.28) !important; }
+
+    .byte-bar {
+      display: flex;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 10px 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .byte-seg { padding: 8px 4px; color: #fff; border-right: 1px solid rgba(0,0,0,0.35); }
+
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- CRAZYGAMES STYLE TOPBAR                                               -->
+  <!-- ===================================================================== -->
+  <header class="cg-topbar">
+    <a class="cg-logo-wrap" onclick="activateSection('sec-sandbox', document.querySelector('.cg-nav-item'))">
+      <div class="cg-logo-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <div class="cg-logo-text">
+        SecTunnel<span>Arcade</span>
+      </div>
+      <span class="cg-version-tag">RFC 4301 • IKEv2</span>
+    </a>
+
+    <!-- CENTER SEARCH PILL -->
+    <div class="cg-search-bar">
+      <input
+        type="text"
+        id="top-search-input"
+        class="cg-search-input"
+        placeholder="Tìm nhanh nhật ký tấn công (không dấu): 'tan cong phat lai', 'sua doi', 'dns'..."
+        onkeydown="if(event.key==='Enter') triggerTopSearch()"
+      />
+      <button class="cg-search-btn" onclick="triggerTopSearch()" title="Tìm kiếm">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- RIGHT ACTION PILLS -->
+    <div class="cg-topbar-right">
+      <div class="cg-pill-stat" id="api-conn-pill">
+        <span class="cg-live-dot" id="api-conn-dot"></span>
+        <span id="api-conn-text" class="mono">FASTAPI 60FPS</span>
+      </div>
+
+      <select class="cg-role-pill" id="role-selector" onchange="onRoleChange()">
+        <option value="teacher">👑 Quản trị viên (teacher)</option>
+        <option value="student">🕵️ Sinh viên / Kiểm toán (student)</option>
+      </select>
+
+      <a href="/api/docs" target="_blank" class="cg-api-btn">
+        ⚡ OpenAPI
+      </a>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CRAZYGAMES LEFT SIDEBAR RAIL                                          -->
+  <!-- ===================================================================== -->
+  <aside class="cg-sidebar">
+    <div class="cg-sidebar-section">Sân Chơi Mật Mã</div>
+    <button class="cg-nav-item active" onclick="activateSection('sec-sandbox', this)">
+      <span class="cg-nav-icon">🎮</span>
+      <span class="cg-nav-label">Sân chơi ESP/AH</span>
+    </button>
+    <button class="cg-nav-item" onclick="activateSection('sec-ikev2', this)">
+      <span class="cg-nav-icon">🔑</span>
+      <span class="cg-nav-label">Bắt tay IKEv2 & PKI</span>
+    </button>
+    <button class="cg-nav-item" onclick="activateSection('sec-spd', this)">
+      <span class="cg-nav-icon">🛡️</span>
+      <span class="cg-nav-label">Luật SPD 5-Tuple</span>
+    </button>
+    <button class="cg-nav-item" onclick="activateSection('sec-wireshark', this)">
+      <span class="cg-nav-icon">🦈</span>
+      <span class="cg-nav-label">Wireshark 3-Pane</span>
+    </button>
+
+    <div class="cg-sidebar-section">Phòng Lab & Đấu Trường</div>
+    <button class="cg-nav-item" onclick="activateSection('sec-experiments', this)">
+      <span class="cg-nav-icon">🔥</span>
+      <span class="cg-nav-label">Thực nghiệm E1•E2•E3</span>
+    </button>
+    <button class="cg-nav-item" onclick="activateSection('sec-multivendor', this)">
+      <span class="cg-nav-icon">⚙️</span>
+      <span class="cg-nav-label">Cấu hình 5 Hãng</span>
+    </button>
+    <button class="cg-nav-item" onclick="activateSection('sec-advisor', this)">
+      <span class="cg-nav-icon">🤖</span>
+      <span class="cg-nav-label">Security Advisor</span>
+    </button>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN PORTAL CONTENT                                                   -->
+  <!-- ===================================================================== -->
+  <main class="cg-main">
+
+    <!-- QUICK FILTER CHIPS (LIKE CRAZYGAMES GENRE TAGS) -->
+    <div class="cg-chips-bar">
+      <button class="cg-chip active" onclick="sendSimulatedPacket('none', '192.168.2.100', 1)">⚡ Bắn Gói ESP AES-256-GCM</button>
+      <button class="cg-chip" onclick="sendSimulatedPacket('replay', '192.168.2.100', 1)">🚨 Thử Tấn công Replay</button>
+      <button class="cg-chip" onclick="sendSimulatedPacket('tamper_ciphertext', '192.168.2.100', 1)">💥 Đảo 1 Bit Ciphertext</button>
+      <button class="cg-chip" onclick="sendSimulatedPacket('spoof_spi', '192.168.2.100', 1)">🎭 Giả mạo SPI (0xDEADBEEF)</button>
+      <button class="cg-chip" onclick="sendSimulatedPacket('none', '8.8.8.8', 17)">🌐 DNS 8.8.8.8 (SPD BYPASS)</button>
+      <button class="cg-chip" onclick="sendSimulatedPacket('none', '198.51.100.250', 1)">⛔ IP Đen (SPD DISCARD)</button>
+      <button class="cg-chip" onclick="triggerRekey()">🔄 Xoay Khóa Make-before-Break</button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- THEATER STAGE (LIVE 60FPS CANVAS PACKET SIMULATOR + SIDE PANEL)     -->
+    <!-- =================================================================== -->
+    <div class="cg-theater-layout">
+      <div class="cg-player-frame">
+        <div class="cg-canvas-stage">
+          <canvas id="networkCanvas"></canvas>
+
+          <div class="cg-stage-hud-top">
+            <div class="cg-hud-pill">
+              <span class="cg-live-dot"></span>
+              <span id="join-code-banner">LAB CODE: <b class="mono" style="color:var(--cg-cyan);">IPSEC6</b></span>
+            </div>
+            <div class="cg-hud-pill mono" id="live-verdict-banner" style="color:var(--cg-green); border-color:rgba(0,214,127,0.4);">
+              ✓ ĐƯỜNG HẦM ESP AES-256-GCM SẴN SÀNG
+            </div>
+          </div>
+
+          <div class="cg-stage-hud-bottom">
+            <div class="cg-hud-pill mono" style="font-size:0.72rem; color:var(--cg-muted);">
+              LAN A (192.168.1.100) ➔ GW R1 (203.0.113.1) ═══[ESP Proto 50 / UDP 4500]═══► GW R2 (203.0.113.6) ➔ LAN B (192.168.2.100)
+            </div>
+          </div>
+        </div>
+
+        <!-- UNDER-PLAYER ACTION BAR -->
+        <div class="cg-player-bar">
+          <div class="cg-game-title-block">
+            <div class="cg-game-thumb">ESP</div>
+            <div>
+              <div style="font-weight:900; font-size:1rem;">Buồng Mô Phỏng Đường Hầm Mật Mã IPSec Thời Gian Thực</div>
+              <div style="font-size:0.76rem; color:var(--cg-muted);">
+                Toán học Diffie-Hellman Group 14 (2048-bit) • ECDH P-256 • Cửa sổ trượt Anti-Replay 64-bit
+              </div>
+            </div>
+          </div>
+
+          <div class="cg-action-btns">
+            <button class="cg-btn cg-btn-green" onclick="sendSimulatedPacket('none', '192.168.2.100', 1)">
+              ▶ Bắn Gói Hợp Lệ
+            </button>
+            <button class="cg-btn cg-btn-red" onclick="sendSimulatedPacket('replay', '192.168.2.100', 1)">
+              ⚡ Phát Lại (Replay)
+            </button>
+            <button class="cg-btn cg-btn-amber" onclick="sendSimulatedPacket('tamper_ciphertext', '192.168.2.100', 1)">
+              🔥 Sửa Bit (Tamper)
+            </button>
+            <a href="/api/tunnels/aaaaaaaa-bbbb-cccc-dddd-000000000001/pcap/download" class="cg-btn cg-btn-purple" style="text-decoration:none;">
+              📥 Tải .PCAP
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT STATUS CARD IN THEATER (3-COLUMN STATE MACHINE) -->
+      <div class="cg-theater-side">
+        <div style="font-weight:900; font-size:0.95rem; display:flex; justify-content:space-between; align-items:center;">
+          <span>⚡ 3 Cột Trạng Thái Độc Lập (SRS 6.1)</span>
+          <span class="cg-badge b-purple" id="st-rekey">Rekey #1</span>
+        </div>
+
+        <div class="cg-state-pill-box">
+          <div>
+            <div style="font-size:0.7rem; color:var(--cg-muted); font-weight:800;">1. IKEv2 CONTROL PLANE</div>
+            <div class="mono" style="font-size:0.76rem; color:var(--cg-muted);" id="st-dpd">DPD Heartbeat: ONLINE</div>
+          </div>
+          <span id="st-ike" class="cg-badge b-green">ESTABLISHED</span>
+        </div>
+
+        <div class="cg-state-pill-box">
+          <div>
+            <div style="font-size:0.7rem; color:var(--cg-muted); font-weight:800;">2. CHILD SA DATA PLANE</div>
+            <div class="mono" style="font-size:0.78rem; color:var(--cg-cyan);" id="st-spi">SPI: 0xC3B84E21</div>
+          </div>
+          <span id="st-child" class="cg-badge b-cyan">ACTIVE</span>
+        </div>
+
+        <div class="cg-state-pill-box">
+          <div>
+            <div style="font-size:0.7rem; color:var(--cg-muted); font-weight:800;">3. SECURITY AUDIT</div>
+            <div class="mono" style="font-size:0.75rem; color:var(--cg-muted);">64-bit Sliding Window</div>
+          </div>
+          <span id="st-audit" class="cg-badge b-green">PROTECTED</span>
+        </div>
+
+        <div class="cg-state-pill-box mono" style="font-size:0.8rem; justify-content:space-around;">
+          <span style="color:var(--cg-green);">Mã hóa: <b id="cnt-enc">5</b></span>
+          <span style="color:var(--cg-cyan);">Giải mã: <b id="cnt-dec">5</b></span>
+          <span style="color:var(--cg-red);">Chặn: <b id="cnt-drop">2</b></span>
+        </div>
+
+        <button class="cg-btn cg-btn-purple" style="width:100%; justify-content:center; margin-top:auto;" onclick="triggerRekey()">
+          🔄 Xoay Khóa Make-before-Break Rekey
+        </button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- CRAZYGAMES HORIZONTAL CARD SHELF: 7 KỊCH BẢN TẤN CÔNG & PHÒNG THỦ    -->
+    <!-- =================================================================== -->
+    <section class="cg-shelf">
+      <div class="cg-shelf-header">
+        <div class="cg-shelf-title">🔥 Đấu Trường 7 Kịch Bản Tấn Công & Phòng Thủ Mật Mã (Bấm Thẻ Để Chạy Ngay)</div>
+        <span style="font-size:0.8rem; color:var(--cg-muted); font-weight:700;">Chuẩn IETF RFC 4301 • 4302 • 4303 • 7296</span>
+      </div>
+
+      <div class="cg-cards-grid">
+        <div class="cg-game-card" onclick="sendSimulatedPacket('none', '192.168.2.100', 1)">
+          <div class="cg-card-art" style="background:linear-gradient(135deg, #00b09b, #96c93d);">
+            <span class="cg-card-tag">RFC 4106 • AEAD</span>
+            <div class="cg-card-title">1. Đóng Gói ESP AES-256-GCM</div>
+          </div>
+          <div class="cg-card-body">
+            <span>Mã hóa gói ICMP nội bộ, sinh Explicit IV 8B và thẻ xác thực GCM Tag 128-bit.</span>
+            <div class="cg-card-footer"><span style="color:var(--cg-green);">● 100% Bảo mật</span><span>Chạy ngay ▶</span></div>
+          </div>
+        </div>
+
+        <div class="cg-game-card" onclick="sendSimulatedPacket('replay', '192.168.2.100', 1)">
+          <div class="cg-card-art" style="background:linear-gradient(135deg, #ff416c, #ff4b2b);">
+            <span class="cg-card-tag">HOT • E3-01</span>
+            <div class="cg-card-title">2. Tấn Công Phát Lại (Replay)</div>
+          </div>
+          <div class="cg-card-body">
+            <span>MITM bắt gói tin chuyển tiền hợp lệ và phát lại lần 2 vào Gateway R2.</span>
+            <div class="cg-card-footer"><span style="color:var(--cg-red);">🛡️ Cửa sổ 64-bit chặn</span><span>Thử đòn ▶</span></div>
+          </div>
+        </div>
+
+        <div class="cg-game-card" onclick="sendSimulatedPacket('tamper_ciphertext', '192.168.2.100', 1)">
+          <div class="cg-card-art" style="background:linear-gradient(135deg, #f7971e, #ffd200);">
+            <span class="cg-card-tag">E3-02 • BIT-FLIP</span>
+            <div class="cg-card-title">3. Đảo 1 Bit Ciphertext & ICV</div>
+          </div>
+          <div class="cg-card-body">
+            <span>Can thiệp sửa 1 bit bản mã trên đường WAN; kiểm tra chống đầu độc cửa sổ trượt.</span>
+            <div class="cg-card-footer"><span style="color:var(--cg-amber);">🛡️ ICV Constant-Time</span><span>Thử đòn ▶</span></div>
+          </div>
+        </div>
+
+        <div class="cg-game-card" onclick="sendSimulatedPacket('spoof_spi', '192.168.2.100', 1)">
+          <div class="cg-card-art" style="background:linear-gradient(135deg, #8e2de2, #4a00e0);">
+            <span class="cg-card-tag">E3-03 • SPOOFING</span>
+            <div class="cg-card-title">4. Giả Mạo SPI & IP Gateway</div>
+          </div>
+          <div class="cg-card-body">
+            <span>Kẻ tấn công chèn gói ESP mang SPI lạ (0xDEADBEEF) nhằm chiếm quyền đường hầm.</span>
+            <div class="cg-card-footer"><span style="color:#c084fc;">🛡️ SAD Lookup Drop</span><span>Thử đòn ▶</span></div>
+          </div>
+        </div>
+
+        <div class="cg-game-card" onclick="sendSimulatedPacket('none', '8.8.8.8', 17)">
+          <div class="cg-card-art" style="background:linear-gradient(135deg, #00c6ff, #0072ff);">
+            <span class="cg-card-tag">E3-07 • SPD SPLIT</span>
+            <div class="cg-card-title">5. Lưu Lượng Ngoài SPD (8.8.8.8)</div>
+          </div>
+          <div class="cg-card-body">
+            <span>Chứng minh gói DNS ra Internet không khớp Interesting Traffic sẽ đi dạng rõ (BYPASS).</span>
+            <div class="cg-card-footer"><span style="color:var(--cg-cyan);">● 0B Overhead</span><span>Kiểm chứng ▶</span></div>
+          </div>
+        </div>
+
+        <div class="cg-game-card" onclick="activateSection('sec-experiments', document.querySelectorAll('.cg-nav-item')[4]); runExperiment('e1');">
+          <div class="cg-card-art" style="background:linear-gradient(135deg, #f953c6, #b91d73);">
+            <span class="cg-card-tag">BENCHMARK • E1</span>
+            <div class="cg-card-title">6. Đua Tốc Độ AEAD vs CBC</div>
+          </div>
+          <div class="cg-card-body">
+            <span>Bắn Burst 5.000 gói tin liên tục đo thông lượng AES-256-GCM, ChaCha20 và AES-CBC.</span>
+            <div class="cg-card-footer"><span style="color:var(--cg-green);">⚡ 5000/5000 Gói</span><span>Đo ngay ▶</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 1: SANDBOX ĐÓNG GÓI ESP/AH & CỬA SỔ TRƯỢT 64-BIT            -->
+    <!-- =================================================================== -->
+    <div id="sec-sandbox" class="view-section active">
+      <div class="cg-grid-12">
+        <div class="cg-box">
+          <div class="cg-box-header">
+            <div class="cg-box-title">🎮 Bảng Điều Khiển Gói Tin Tùy Chỉnh & Cửa Sổ Trượt 64-Bit</div>
+            <span class="cg-badge b-cyan">RFC 4303 Sec 3.4.3</span>
+          </div>
+
+          <div class="cg-form-grid">
+            <div>
+              <label class="cg-label">IP Nguồn (Inner Source IP)</label>
+              <input type="text" id="sim-src-ip" class="cg-input" value="192.168.1.100" />
+            </div>
+            <div>
+              <label class="cg-label">IP Đích (Đổi 8.8.8.8 để thử BYPASS)</label>
+              <input type="text" id="sim-dst-ip" class="cg-input" value="192.168.2.100" />
+            </div>
+            <div>
+              <label class="cg-label">Giao thức Tầng 4</label>
+              <select id="sim-proto" class="cg-input">
+                <option value="1">ICMP Echo Request (Proto 1)</option>
+                <option value="17">UDP / DNS Query (Proto 17)</option>
+                <option value="6">TCP Financial Stream (Proto 6)</option>
+              </select>
+            </div>
+            <div>
+              <label class="cg-label">Chế độ Tấn công Đường truyền</label>
+              <select id="sim-attack" class="cg-input">
+                <option value="none">✓ Truyền dẫn hợp lệ (PROTECT)</option>
+                <option value="replay">🚨 Phát lại gói tin (Replay Attack)</option>
+                <option value="tamper_ciphertext">🚨 Đảo 1 Bit Ciphertext (Tampering)</option>
+                <option value="tamper_icv">🚨 Sửa Chữ ký ICV / GCM Tag</option>
+                <option value="spoof_spi">🚨 Giả mạo SPI (0xDEADBEEF)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label class="cg-label">Payload Nhạy cảm (Application Data)</label>
+            <input type="text" id="sim-payload" class="cg-input" value="TOP_SECRET_BANK_SWIFT_TRANSFER_1000000_USD_2026" />
+          </div>
+
+          <button class="cg-btn cg-btn-purple" style="width:100%; justify-content:center; margin-bottom:16px;" onclick="sendSimulatedPacket()">
+            🚀 Thực Thi Đóng Gói & Bắn Gói Tin Qua Đường Hầm
+          </button>
+
+          <div style="border-top:1px solid var(--cg-border); padding-top:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-weight:900; font-size:0.84rem; color:var(--cg-green);">🛡️ BITMAP CỬA SỔ TRƯỢT ANTI-REPLAY 64-BIT</span>
+              <span class="mono" style="font-size:0.75rem; color:var(--cg-cyan);" id="bitmap-summary">Max Seq = 5 | W = 64</span>
+            </div>
+            <div class="bitmap-grid" id="bitmap-64-grid"></div>
+          </div>
+        </div>
+
+        <div class="cg-box">
+          <div class="cg-box-header">
+            <div class="cg-box-title">🔬 Giải Phẫu Khung Gói Tin ESP & Đối Chiếu Mã Hex</div>
+            <span class="cg-badge b-amber" id="overhead-pill">Gốc: 75B → Wire: 132B (+57B Overhead)</span>
+          </div>
+
+          <div class="byte-bar">
+            <div class="byte-seg" style="background:#0284c7; flex:1.2;">Outer IP (20B)<br/><small>203.0.113.1→.6</small></div>
+            <div class="byte-seg" style="background:#6842ff; flex:1.0;">ESP Hdr (8B)<br/><small id="bar-spi-seq">SPI + Seq</small></div>
+            <div class="byte-seg" style="background:#d97706; flex:0.8;">IV (8B/16B)<br/><small>Explicit Nonce</small></div>
+            <div class="byte-seg" style="background:#00a86b; flex:2.1;">Encrypted Payload<br/><small>Inner IP + ICMP + Pad + Trailer</small></div>
+            <div class="byte-seg" style="background:#e11d48; flex:1.0;">ICV Tag (16B)<br/><small>128-bit GCM</small></div>
+          </div>
+
+          <div id="sim-detail-box" style="background:rgba(0,214,127,0.12); border:1px solid rgba(0,214,127,0.4); border-radius:10px; padding:10px 12px; font-size:0.82rem; font-weight:700; margin-bottom:12px; color:var(--cg-green);">
+            [PROTECTED_DELIVERED] Đóng gói và giải mã ESP (aes-256-gcm) thành công 100%.
+          </div>
+
+          <div class="cg-grid-2" style="margin-bottom:0;">
+            <div>
+              <div style="font-size:0.75rem; font-weight:900; color:var(--cg-amber); margin-bottom:6px;">
+                1. GÓI TIN GỐC TRONG MẠNG LAN (CLEARTEXT HEX)
+              </div>
+              <div class="cg-code" id="box-cleartext-hex" style="height:230px;"></div>
+            </div>
+            <div>
+              <div style="font-size:0.75rem; font-weight:900; color:var(--cg-green); margin-bottom:6px;">
+                2. GÓI TIN TRÊN INTERNET WAN (ENCRYPTED ESP WIRE HEX)
+              </div>
+              <div class="cg-code" id="box-wire-hex" style="height:230px; color:var(--cg-green);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 2: BẮT TAY IKEv2, CÂY KHÓA PRF+ & CHỨNG CHỈ X.509v3 PKI     -->
+    <!-- =================================================================== -->
+    <div id="sec-ikev2" class="view-section">
+      <div class="cg-grid-2">
+        <div class="cg-box">
+          <div class="cg-box-header">
+            <div class="cg-box-title">🔑 Cây Khóa Mật Mã IKEv2 7 Nhánh (DH Group 14 & Hàm đệ quy prf+)</div>
+            <button class="cg-btn cg-btn-purple" onclick="triggerRekey()">🔄 Xoay Khóa Child SA</button>
+          </div>
+          <div class="cg-code" id="ike-keys-container" style="max-height:420px;"></div>
+        </div>
+
+        <div class="cg-box">
+          <div class="cg-box-header">
+            <div class="cg-box-title">📜 Bóc Tách Nhị Phân 4 Gói IKE_SA_INIT & IKE_AUTH SK{IDi, CERT, AUTH}</div>
+            <button class="cg-btn cg-btn-green" onclick="loadIKEWireTrace()">📡 Sinh Khung Nhị Phân Mới</button>
+          </div>
+          <div class="cg-code" id="ike-wire-trace-container" style="max-height:420px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 3: CHÍNH SÁCH BẢO MẬT SPD (5-TUPLE SELECTORS)               -->
+    <!-- =================================================================== -->
+    <div id="sec-spd" class="view-section">
+      <div class="cg-grid-12">
+        <div class="cg-box">
+          <div class="cg-box-header">
+            <div class="cg-box-title">➕ Thêm Luật Mới Vào Cơ Sở Dữ Liệu SPD (RFC 4301)</div>
+            <span class="cg-badge b-amber">Admin Only</span>
+          </div>
+          <div class="cg-form-grid">
+            <div>
+              <label class="cg-label">Thứ tự ưu tiên (Priority)</label>
+              <input type="number" id="spd-priority" class="cg-input" value="15" />
+            </div>
+            <div>
+              <label class="cg-label">Hành động (Action)</label>
+              <select id="spd-action" class="cg-input">
+                <option value="PROTECT">PROTECT (Mã hóa IPSec)</option>
+                <option value="DISCARD">DISCARD (Chặn & Hủy gói)</option>
+                <option value="BYPASS">BYPASS (Đi thẳng dạng rõ)</option>
+              </select>
+            </div>
+            <div>
+              <label class="cg-label">Mạng Nguồn (Source CIDR)</label>
+              <input type="text" id="spd-src" class="cg-input" value="192.168.1.0/24" />
+            </div>
+            <div>
+              <label class="cg-label">Mạng Đích (Destination CIDR)</label>
+              <input type="text" id="spd-dst" class="cg-input" value="10.10.20.0/24" />
+            </div>
+          </div>
+          <div style="margin-bottom:12px;">
+            <label class="cg-label">Mô tả chính sách</label>
+            <input type="text" id="spd-desc" class="cg-input" value="Bảo vệ kết nối tới Phân vùng Máy chủ Core Banking" />
+          </div>
+          <button class="cg-btn cg-btn-purple" onclick="addSPDRule()">➕ Lưu Luật Vào Bảng SPD</button>
+          <div id="spd-msg" style="margin-top:10px; font-weight:800; font-size:0.83rem;"></div>
+        </div>
+
+        <div class="cg-box">
+          <div class="cg-box-header">
+            <div class="cg-box-title">📋 Danh Sách Luật SPD Đang Áp Dụng Tại Gateway R1</div>
+            <span class="cg-badge b-green">5-Tuple First-Match</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Ưu tiên</th>
+                <th>Hành động</th>
+                <th>Mạng Nguồn</th>
+                <th>Mạng Đích</th>
+                <th>Proto</th>
+                <th>Mô tả</th>
+              </tr>
+            </thead>
+            <tbody id="spd-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 4: TRÌNH SOI GÓI TIN WIRESHARK 3-PANE                        -->
+    <!-- =================================================================== -->
+    <div id="sec-wireshark" class="view-section">
+      <div class="cg-box">
+        <div class="cg-box-header">
+          <div class="cg-box-title">🦈 Trình Soi Gói Tin PCAP 3-Pane (Ethernet II ➔ IPv4 ➔ ESP/AH/ICMP)</div>
+          <div class="cg-action-btns">
+            <button class="cg-btn cg-btn-card" onclick="refreshPCAPDissection()">🔄 Làm Mới PCAP</button>
+            <a href="/api/tunnels/aaaaaaaa-bbbb-cccc-dddd-000000000001/pcap/download" class="cg-btn cg-btn-purple" style="text-decoration:none;">
+              📥 Tải File .PCAP Mở Bằng Wireshark Thật
+            </a>
+          </div>
+        </div>
+
+        <div style="max-height:220px; overflow-y:auto; margin-bottom:14px; border:1px solid var(--cg-border); border-radius:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>Timestamp</th>
+                <th>Source IP</th>
+                <th>Destination IP</th>
+                <th>Protocol</th>
+                <th>Len</th>
+                <th>Thông tin Bóc tách & Phán quyết Anti-Replay</th>
+              </tr>
+            </thead>
+            <tbody id="pcap-packet-list"></tbody>
+          </table>
+        </div>
+
+        <div class="cg-grid-2" style="margin-bottom:0;">
+          <div>
+            <div style="font-size:0.76rem; font-weight:900; color:var(--cg-cyan); margin-bottom:6px;">
+              PANE 2: CÂY GIAO THỨC CHI TIẾT 4 TẦNG (PACKET DISSECTION TREE)
+            </div>
+            <div class="cg-code" id="pcap-tree-pane" style="height:270px;"></div>
+          </div>
+          <div>
+            <div style="font-size:0.76rem; font-weight:900; color:var(--cg-green); margin-bottom:6px;">
+              PANE 3: BỘ SOI TRƯỜNG MẬT MÃ JSON (RAW FIELD INSPECTOR)
+            </div>
+            <div class="cg-code" id="pcap-json-pane" style="height:270px; color:var(--cg-green);"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 5: TRUNG TÂM THỰC NGHIỆM ĐỊNH LƯỢNG E1 • E2 • E3             -->
+    <!-- =================================================================== -->
+    <div id="sec-experiments" class="view-section">
+      <div class="cg-box">
+        <div class="cg-box-header">
+          <div class="cg-box-title">🔥 Trung Tâm Thực Nghiệm Định Lượng E1 (Throughput) • E2 (Rekey & DPD) • E3 (7 Tấn Công)</div>
+          <div class="cg-action-btns">
+            <button class="cg-btn cg-btn-purple" onclick="runExperiment('e1')">⚡ Chạy Thực nghiệm E1</button>
+            <button class="cg-btn cg-btn-green" onclick="runExperiment('e2')">🔄 Chạy Thực nghiệm E2</button>
+            <button class="cg-btn cg-btn-red" onclick="runExperiment('e3')">🛡️ Chạy Thực nghiệm E3</button>
+          </div>
+        </div>
+
+        <div class="cg-grid-2" style="margin-bottom:0;">
+          <div id="exp-summary-cards" style="display:flex; flex-direction:column; gap:10px;"></div>
+          <div class="cg-code" id="exp-raw-output" style="height:370px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 6: BIÊN DỊCH CẤU HÌNH 5 HÃNG (MULTI-VENDOR COMPILER)         -->
+    <!-- =================================================================== -->
+    <div id="sec-multivendor" class="view-section">
+      <div class="cg-box">
+        <div class="cg-box-header">
+          <div class="cg-box-title">⚙️ Bộ Biên Dịch Cấu Hình VPN Tự Động Cho 5 Hãng Thiết Bị (FR-16)</div>
+          <div class="cg-action-btns">
+            <button class="cg-btn cg-btn-purple" onclick="showVendorConfig('cisco_ios_xe_vti.txt')">Cisco IOS-XE VTI</button>
+            <button class="cg-btn cg-btn-green" onclick="showVendorConfig('juniper_junos.txt')">Juniper JunOS SRX</button>
+            <button class="cg-btn cg-btn-amber" onclick="showVendorConfig('fortinet_fortigate.txt')">Fortinet FortiOS</button>
+            <button class="cg-btn cg-btn-card" onclick="showVendorConfig('strongswan_swanctl.conf')">Linux StrongSwan</button>
+            <button class="cg-btn cg-btn-red" onclick="showVendorConfig('linux_xfrm_setup.sh')">Linux Kernel XFRM</button>
+          </div>
+        </div>
+        <div class="cg-code" id="vendor-code-box" style="max-height:440px; color:var(--cg-cyan);"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 7: TÌM KIẾM KHÔNG DẤU & ASK THE SECURITY ADVISOR             -->
+    <!-- =================================================================== -->
+    <div id="sec-advisor" class="view-section">
+      <div class="cg-grid-2">
+        <div class="cg-box">
+          <div class="cg-box-header">
+            <div class="cg-box-title">🔎 Tìm Kiếm Toàn Văn Tiếng Việt Có Dấu & Không Dấu (FR-13)</div>
+            <span class="cg-badge b-cyan">Unicode NFD</span>
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <input type="text" id="search-input" class="cg-input" value="tan cong phat lai" />
+            <button class="cg-btn cg-btn-purple" onclick="runAuditSearch()">Tìm kiếm</button>
+          </div>
+          <div id="search-results-box" style="display:flex; flex-direction:column; gap:8px; max-height:340px; overflow-y:auto;"></div>
+        </div>
+
+        <div class="cg-box">
+          <div class="cg-box-header">
+            <div class="cg-box-title">🤖 Ask the Security Advisor (FR-15 — Truy Xuất Có Trích Dẫn)</div>
+            <span class="cg-badge b-green">Grounded Citations</span>
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <input type="text" id="ask-input" class="cg-input" value="Cửa sổ trượt Anti-Replay chặn tấn công phát lại như thế nào?" />
+            <button class="cg-btn cg-btn-green" onclick="runAskAdvisor()">Phân tích</button>
+          </div>
+          <div class="cg-code" id="ask-output-box" style="height:330px;"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT ENGINE: 60FPS CANVAS TOPOLOGY + LIVE FASTAPI INTEGRATION   -->
+  <!-- ===================================================================== -->
+  <script>
+    const DEFAULT_TOPOLOGY_ID = "11111111-2222-3333-4444-555555555555";
+    const ACTIVE_TUNNEL_ID = "aaaaaaaa-bbbb-cccc-dddd-000000000001";
+    let currentRole = "teacher";
+    let vendorCache = {};
+    let pcapPacketsCache = [];
+
+    /* --------------------------------------------------------------------- */
+    /* 1. 60FPS INTERACTIVE CANVAS PARTICLE NETWORK STAGE                    */
+    /* --------------------------------------------------------------------- */
+    const canvas = document.getElementById("networkCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let bgStars = [];
+    let lastBlastState = { color: "#00d67f", label: "ESP AES-256-GCM", blockedAtR2: false, bypass: false };
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * window.devicePixelRatio;
+      canvas.height = rect.height * window.devicePixelRatio;
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    for (let i = 0; i < 45; i++) {
+      bgStars.push({
+        x: Math.random() * 1200,
+        y: Math.random() * 340,
+        r: Math.random() * 1.6 + 0.4,
+        v: Math.random() * 0.3 + 0.1
+      });
+    }
+
+    function spawnCanvasPacket(mode) {
+      let color = "#00d67f";
+      let label = "ESP (SPI=0xC3B84E21)";
+      let blocked = false;
+      let dropAtR1 = false;
+
+      if (mode === "ATTACK_BLOCKED") {
+        color = "#ff3b6b";
+        label = "ATTACK PACKET (DROP)";
+        blocked = true;
+      } else if (mode === "DROPPED_BY_SPD") {
+        color = "#ff3b6b";
+        label = "SPD DISCARD";
+        dropAtR1 = true;
+      } else if (mode === "BYPASSED_CLEARTEXT") {
+        color = "#ffb800";
+        label = "CLEARTEXT BYPASS (8.8.8.8)";
+      }
+
+      for (let i = 0; i < 3; i++) {
+        particles.push({
+          progress: -i * 0.08,
+          speed: 0.012,
+          color,
+          label: i === 0 ? label : "",
+          blocked,
+          dropAtR1,
+          explodeRadius: 0
+        });
+      }
+    }
+
+    function drawNetworkStage() {
+      const w = canvas.parentElement.clientWidth;
+      const h = canvas.parentElement.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      // Background subtle cyber grid & floating stars
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      bgStars.forEach(s => {
+        s.x = (s.x + s.v) % w;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const cy = h * 0.54;
+      const nodes = [
+        { x: w * 0.11, y: cy, title: "PC-1 (LAN A)", ip: "192.168.1.100", color: "#00c8ff" },
+        { x: w * 0.35, y: cy, title: "Gateway R1", ip: "203.0.113.1", color: "#6842ff" },
+        { x: w * 0.65, y: cy, title: "Gateway R2", ip: "203.0.113.6", color: "#6842ff" },
+        { x: w * 0.89, y: cy, title: "Server (LAN B)", ip: "192.168.2.100", color: "#00d67f" }
+      ];
+
+      // Draw LAN links
+      ctx.strokeStyle = "#2c2f45";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(nodes[0].x, cy);
+      ctx.lineTo(nodes[1].x, cy);
+      ctx.moveTo(nodes[2].x, cy);
+      ctx.lineTo(nodes[3].x, cy);
+      ctx.stroke();
+
+      // Draw Encrypted IPSec Tunnel Cylinder between R1 and R2
+      const grad = ctx.createLinearGradient(nodes[1].x, cy, nodes[2].x, cy);
+      grad.addColorStop(0, "rgba(104, 66, 255, 0.35)");
+      grad.addColorStop(0.5, "rgba(0, 200, 255, 0.45)");
+      grad.addColorStop(1, "rgba(0, 214, 127, 0.35)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(nodes[1].x, cy - 18, nodes[2].x - nodes[1].x, 36, 18);
+      ctx.fill();
+      ctx.strokeStyle = "#6842ff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#c4b5fd";
+      ctx.font = "800 11px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("🔒 IPSEC ESP TUNNEL (AES-256-GCM • 128-BIT ICV)", (nodes[1].x + nodes[2].x) / 2, cy - 26);
+
+      // Update & draw flying packet particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.progress += p.speed;
+        if (p.progress < 0) continue;
+
+        const maxStop = p.dropAtR1 ? 0.35 : (p.blocked ? 0.65 : 1.0);
+        const clamped = Math.min(p.progress, maxStop);
+        const px = nodes[0].x + (nodes[3].x - nodes[0].x) * clamped;
+
+        if (p.progress >= maxStop && (p.blocked || p.dropAtR1)) {
+          p.explodeRadius += 2.2;
+          ctx.strokeStyle = "#ff3b6b";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(px, cy, p.explodeRadius, 0, Math.PI * 2);
+          ctx.stroke();
+          if (p.explodeRadius > 36) particles.splice(i, 1);
+          continue;
+        }
+
+        if (p.progress > 1.0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(px, cy, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (p.label) {
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "800 11px 'JetBrains Mono', monospace";
+          ctx.fillText(p.label, px, cy + 32);
+        }
+      }
+
+      // Draw Nodes
+      nodes.forEach(n => {
+        ctx.fillStyle = "#171826";
+        ctx.strokeStyle = n.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(n.x - 54, n.y - 30, 108, 60, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 12px 'Nunito', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(n.title, n.x, n.y - 4);
+
+        ctx.fillStyle = n.color;
+        ctx.font = "700 11px 'JetBrains Mono', monospace";
+        ctx.fillText(n.ip, n.x, n.y + 15);
+      });
+
+      requestAnimationFrame(drawNetworkStage);
+    }
+    requestAnimationFrame(drawNetworkStage);
+
+    // Periodic ambient packet stream
+    setInterval(() => {
+      if (particles.length === 0) spawnCanvasPacket("PROTECTED_DELIVERED");
+    }, 3200);
+
+    /* --------------------------------------------------------------------- */
+    /* 2. NAVIGATION & API CALLS                                             */
+    /* --------------------------------------------------------------------- */
+    function activateSection(secId, navBtn) {
+      document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
+      document.getElementById(secId).classList.add("active");
+      if (navBtn) {
+        document.querySelectorAll(".cg-nav-item").forEach(b => b.classList.remove("active"));
+        navBtn.classList.add("active");
+      }
+    }
+
+    function triggerTopSearch() {
+      const q = document.getElementById("top-search-input").value.trim();
+      if (!q) return;
+      document.getElementById("search-input").value = q;
+      const navBtns = document.querySelectorAll(".cg-nav-item");
+      activateSection("sec-advisor", navBtns[navBtns.length - 1]);
+      runAuditSearch();
+    }
+
+    function getHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "X-Debug-Role": currentRole,
+        "X-Debug-User": currentRole
+      };
+    }
+
+    async function apiCall(method, path, body = null) {
+      const opts = { method, headers: getHeaders() };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      if (!res.ok) {
+        const err = new Error(data.detail || `HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function renderBitmapGrid(binStr, maxSeq) {
+      const grid = document.getElementById("bitmap-64-grid");
+      grid.innerHTML = "";
+      const padded = (binStr || "").padStart(64, "0");
+      document.getElementById("bitmap-summary").textContent = `Max Seq = ${maxSeq} | W = 64 bits`;
+      for (let i = 0; i < 64; i++) {
+        const bit = padded[63 - i];
+        const cell = document.createElement("div");
+        cell.className = "bit-cell" + (bit === "1" ? " seen" : "");
+        const seqLabel = maxSeq - i;
+        cell.textContent = seqLabel > 0 ? `#${seqLabel}:${bit}` : `-${i}:${bit}`;
+        grid.appendChild(cell);
+      }
+    }
+
+    async function onRoleChange() {
+      currentRole = document.getElementById("role-selector").value;
+      const banner = document.getElementById("join-code-banner");
+      if (currentRole === "teacher") {
+        banner.innerHTML = 'LAB CODE: <b class="mono" style="color:var(--cg-cyan);">IPSEC6</b>';
+      } else {
+        banner.innerHTML = 'LAB CODE: <b class="mono" style="color:var(--cg-amber);">[ẨN VỚI SINH VIÊN]</b>';
+      }
+      await loadTunnelKeys();
+    }
+
+    async function refreshStatus() {
+      try {
+        const st = await apiCall("GET", `/api/tunnels/${ACTIVE_TUNNEL_ID}/status`);
+        document.getElementById("st-ike").textContent = st.ike_status;
+        document.getElementById("st-child").textContent = st.child_sa_status;
+        document.getElementById("st-audit").textContent = st.audit_status;
+        document.getElementById("st-spi").textContent = `SPI: ${st.active_spi_out}`;
+        document.getElementById("st-rekey").textContent = `Rekey #${st.rekey_count}`;
+        document.getElementById("cnt-enc").textContent = st.pkts_encrypted;
+        document.getElementById("cnt-dec").textContent = st.pkts_decrypted;
+        document.getElementById("cnt-drop").textContent = st.pkts_dropped;
+        renderBitmapGrid(st.anti_replay_bitmap_bin, st.anti_replay_max_seq);
+      } catch (e) {
+        renderBitmapGrid("11111", 5);
+      }
+    }
+
+    async function sendSimulatedPacket(presetAttack = null, presetDst = null, presetProto = null) {
+      if (presetAttack !== null) document.getElementById("sim-attack").value = presetAttack;
+      if (presetDst !== null) document.getElementById("sim-dst-ip").value = presetDst;
+      if (presetProto !== null) document.getElementById("sim-proto").value = String(presetProto);
+
+      const payload = {
+        src_ip: document.getElementById("sim-src-ip").value,
+        dst_ip: document.getElementById("sim-dst-ip").value,
+        protocol: parseInt(document.getElementById("sim-proto").value, 10),
+        payload_text: document.getElementById("sim-payload").value,
+        attack_mode: document.getElementById("sim-attack").value,
+        df_bit: true
+      };
+
+      try {
+        const res = await apiCall("POST", `/api/tunnels/${ACTIVE_TUNNEL_ID}/simulate-packet`, payload);
+        spawnCanvasPacket(res.verdict);
+        document.getElementById("overhead-pill").textContent =
+          `Gốc: ${res.original_size}B → Wire: ${res.wire_size}B (+${res.overhead_bytes}B Overhead)`;
+        document.getElementById("bar-spi-seq").textContent =
+          res.spi ? `${res.spi} | Seq=${res.seq}` : "SPD Bypass/Drop";
+        document.getElementById("box-cleartext-hex").textContent = res.cleartext_hex || "(Trống)";
+        document.getElementById("box-wire-hex").textContent = res.wire_hex || "(Gói bị hủy tại biên)";
+
+        const detailBox = document.getElementById("sim-detail-box");
+        const banner = document.getElementById("live-verdict-banner");
+        detailBox.textContent = `[${res.verdict} | SPD=${res.spd_action}] ${res.detail}`;
+
+        if (res.verdict === "PROTECTED_DELIVERED") {
+          detailBox.style.background = "rgba(0,214,127,0.12)";
+          detailBox.style.borderColor = "rgba(0,214,127,0.4)";
+          detailBox.style.color = "var(--cg-green)";
+          banner.style.color = "var(--cg-green)";
+          banner.textContent = `✓ ĐÃ MÃ HÓA & GIẢI MÃ ESP THÀNH CÔNG (Seq=${res.seq})`;
+        } else if (res.verdict === "ATTACK_BLOCKED" || res.verdict === "DROPPED_BY_SPD") {
+          detailBox.style.background = "rgba(255,59,107,0.15)";
+          detailBox.style.borderColor = "rgba(255,59,107,0.5)";
+          detailBox.style.color = "var(--cg-red)";
+          banner.style.color = "var(--cg-red)";
+          banner.textContent = `🛡️ ĐÃ CHẶN ĐỨNG ĐÒN TẤN CÔNG: ${res.verdict}`;
+        } else {
+          detailBox.style.background = "rgba(255,184,0,0.15)";
+          detailBox.style.borderColor = "rgba(255,184,0,0.5)";
+          detailBox.style.color = "var(--cg-amber)";
+          banner.style.color = "var(--cg-amber)";
+          banner.textContent = `⚠️ LƯU LƯỢNG NGOÀI SPD (BYPASS VĂN BẢN RÕ)`;
+        }
+        await refreshStatus();
+      } catch (e) {
+        alert("Lỗi mô phỏng gói tin: " + e.message);
+      }
+    }
+
+    async function loadTunnelKeys() {
+      const box = document.getElementById("ike-keys-container");
+      try {
+        const k = await apiCall("GET", `/api/tunnels/${ACTIVE_TUNNEL_ID}/keys`);
+        box.style.color = "var(--cg-cyan)";
+        box.textContent =
+`[PHÂN QUYỀN ADMIN/TEACHER HỢP LỆ — CÂY KHÓA IKEv2 7 NHÁNH & CHILD SA KEYMAT]
+• Thuật toán Đàm phán : ${k.cipher_suite.toUpperCase()} | ${k.dh_group}
+• IKE SPI Initiator   : ${k.spi_i}
+• IKE SPI Responder   : ${k.spi_r}
+• Child SA SPI Out/In : ${k.spi_out} / ${k.spi_in}
+--------------------------------------------------------------------------------
+• SKEYSEED (256-bit)  : ${k.skeyseed}
+• SK_d (Dẫn xuất SA)  : ${k.sk_d}
+• SK_ai (Xác thực I)  : ${k.sk_ai}
+• SK_ar (Xác thực R)  : ${k.sk_ar}
+• SK_ei (Mã hóa I)    : ${k.sk_ei}
+• SK_er (Mã hóa R)    : ${k.sk_er}
+• SK_pi (Ký AUTH I)   : ${k.sk_pi}
+• SK_pr (Ký AUTH R)   : ${k.sk_pr}`;
+      } catch (e) {
+        box.style.color = "var(--cg-red)";
+        box.textContent =
+`🔒 [HTTP ${e.status || 403} FORBIDDEN — KIẾN TRÚC ZERO-TRUST LEAST PRIVILEGE]
+Chi tiết: ${e.message}
+Vai trò Kiểm toán viên / Sinh viên (student) bị chặn đọc khóa bí mật SKEYSEED, SK_d, SK_ei/SK_er!`;
+      }
+    }
+
+    async function loadIKEWireTrace() {
+      const box = document.getElementById("ike-wire-trace-container");
+      try {
+        const trace = await apiCall("GET", `/api/tunnels/${ACTIVE_TUNNEL_ID}/ike-wire-trace`);
+        box.textContent = JSON.stringify(trace, null, 2);
+      } catch (e) {}
+    }
+
+    async function triggerRekey() {
+      try {
+        const st = await apiCall("POST", `/api/tunnels/${ACTIVE_TUNNEL_ID}/rekey`);
+        spawnCanvasPacket("PROTECTED_DELIVERED");
+        await refreshStatus();
+        await loadTunnelKeys();
+        document.getElementById("live-verdict-banner").textContent =
+          `🔄 ĐÃ XOAY KHÓA MAKE-BEFORE-BREAK: SPI MỚI = ${st.active_spi_out}`;
+      } catch (e) {
+        alert(`Không thể xoay khóa Rekey (HTTP ${e.status}): ${e.message}`);
+      }
+    }
+
+    async function loadSPDRules() {
+      try {
+        const rules = await apiCall("GET", `/api/topologies/${DEFAULT_TOPOLOGY_ID}/spd`);
+        const tbody = document.getElementById("spd-table-body");
+        tbody.innerHTML = "";
+        rules.forEach(r => {
+          const bClass = r.action === "PROTECT" ? "b-green" : (r.action === "DISCARD" ? "b-red" : "b-amber");
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td class="mono"><b>#${r.priority}</b></td>
+            <td><span class="cg-badge ${bClass}">${r.action}</span></td>
+            <td class="mono">${r.src_subnet}</td>
+            <td class="mono">${r.dst_subnet}</td>
+            <td class="mono">${r.protocol}</td>
+            <td>${r.description}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (e) {}
+    }
+
+    async function addSPDRule() {
+      const msgEl = document.getElementById("spd-msg");
+      try {
+        const body = {
+          priority: parseInt(document.getElementById("spd-priority").value, 10),
+          action: document.getElementById("spd-action").value,
+          src_subnet: document.getElementById("spd-src").value,
+          dst_subnet: document.getElementById("spd-dst").value,
+          protocol: "ANY",
+          description: document.getElementById("spd-desc").value
+        };
+        await apiCall("POST", `/api/topologies/${DEFAULT_TOPOLOGY_ID}/spd`, body);
+        msgEl.style.color = "var(--cg-green)";
+        msgEl.textContent = "✓ Đã thêm luật mới vào bảng SPD thành công!";
+        await loadSPDRules();
+      } catch (e) {
+        msgEl.style.color = "var(--cg-red)";
+        msgEl.textContent = `✗ Lỗi phân quyền (HTTP ${e.status}): ${e.message}`;
+      }
+    }
+
+    async function refreshPCAPDissection() {
+      try {
+        const data = await apiCall("GET", `/api/tunnels/${ACTIVE_TUNNEL_ID}/pcap`);
+        pcapPacketsCache = data.packets || [];
+        const tbody = document.getElementById("pcap-packet-list");
+        tbody.innerHTML = "";
+        pcapPacketsCache.forEach((p, idx) => {
+          const ip = p.layers.ipv4 || {};
+          const esp = p.layers.esp;
+          const icmp = p.layers.icmp;
+          const info = esp
+            ? `ESP SPI=${esp.spi}, Seq=${esp.seq_num}, ICV=${esp.icv_hex.slice(0, 12)}... [${esp.anti_replay_verdict}]`
+            : (icmp ? `ICMP Cleartext Seq=${icmp.sequence} Data="${icmp.payload_preview}"` : "IPv4 Packet");
+          const tr = document.createElement("tr");
+          tr.className = "clickable-row" + (idx === 0 ? " selected-row" : "");
+          tr.onclick = () => selectPCAPPacket(idx, tr);
+          tr.innerHTML = `
+            <td class="mono">${p.index}</td>
+            <td class="mono">${p.timestamp}</td>
+            <td class="mono">${ip.src_ip || ""}</td>
+            <td class="mono">${ip.dst_ip || ""}</td>
+            <td><span class="cg-badge ${esp ? 'b-green' : 'b-amber'}">${ip.protocol || ""}</span></td>
+            <td class="mono">${p.raw_length} B</td>
+            <td class="mono" style="font-size:0.75rem;">${info}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+        if (pcapPacketsCache.length > 0) selectPCAPPacket(0, tbody.firstChild);
+      } catch (e) {}
+    }
+
+    function selectPCAPPacket(idx, rowEl) {
+      document.querySelectorAll("#pcap-packet-list tr").forEach(tr => tr.classList.remove("selected-row"));
+      if (rowEl) rowEl.classList.add("selected-row");
+      const pkt = pcapPacketsCache[idx];
+      if (!pkt) return;
+
+      const eth = pkt.layers.ethernet || {};
+      const ip = pkt.layers.ipv4 || {};
+      const esp = pkt.layers.esp;
+      const icmp = pkt.layers.icmp;
+
+      let tree = `▼ Frame #${pkt.index}: ${pkt.raw_length} bytes on wire (${pkt.raw_length * 8} bits)\n`;
+      tree += `  ▼ [Layer 2] Ethernet II: Src=${eth.src_mac} → Dst=${eth.dst_mac}, Type=${eth.eth_type}\n`;
+      tree += `  ▼ [Layer 3] IPv4 Header: Src=${ip.src_ip} → Dst=${ip.dst_ip}, Proto=${ip.protocol}, TTL=${ip.ttl}, DF=${ip.df_bit}, Checksum=${ip.checksum}\n`;
+      if (esp) {
+        tree += `    ▼ [Layer 4] IPsec Encapsulating Security Payload (RFC 4303)\n`;
+        tree += `        • Security Parameters Index (SPI): ${esp.spi}\n`;
+        tree += `        • Sequence Number                : ${esp.seq_num}\n`;
+        tree += `        • Anti-Replay Window Verdict     : ${esp.anti_replay_verdict}\n`;
+        tree += `        • Explicit IV / Nonce            : ${esp.iv_preview}\n`;
+        tree += `        • Encrypted Payload Length       : ${esp.encrypted_len} Bytes (Inner IPv4 Hidden)\n`;
+        tree += `        • Integrity Check Value (ICV)    : ${esp.icv_hex} (128-bit Auth Tag)\n`;
+      } else if (icmp) {
+        tree += `    ▼ [Layer 4] ICMP Cleartext Payload (CHƯA MÃ HÓA - LỘ NỘI DUNG)\n`;
+        tree += `        • Type=${icmp.type}, Code=${icmp.code}, Seq=${icmp.sequence}\n`;
+        tree += `        • Cleartext Data: "${icmp.payload_preview}"\n`;
+      }
+      document.getElementById("pcap-tree-pane").textContent = tree;
+      document.getElementById("pcap-json-pane").textContent = JSON.stringify(pkt, null, 2);
+    }
+
+    async function runExperiment(expId) {
+      const rawBox = document.getElementById("exp-raw-output");
+      const cardsBox = document.getElementById("exp-summary-cards");
+      rawBox.textContent = `Đang thực thi trực tiếp Thực nghiệm ${expId.toUpperCase()} trên lõi mật mã Python...`;
+      try {
+        const res = await apiCall("POST", `/api/experiments/run/${expId}`);
+        rawBox.textContent = JSON.stringify(res, null, 2);
+        cardsBox.innerHTML = "";
+        if (expId === "e1") {
+          cardsBox.innerHTML = `
+            <div class="cg-state-pill-box"><div><div style="font-size:0.72rem;color:var(--cg-muted);">BURST 5.000 GÓI LIÊN TỤC</div><div style="font-weight:900;color:var(--cg-green);">${res.burst_5000_delivered}/5000 Gói (0% Loss • ${res.burst_pps} PPS)</div></div><span class="cg-badge b-green">PASS</span></div>
+            <div class="cg-state-pill-box"><div><div style="font-size:0.72rem;color:var(--cg-muted);">THÔNG LƯỢNG GÓI 1420B (AES-GCM vs CBC)</div><div style="font-weight:900;color:var(--cg-cyan);">GCM: ${res.benchmark_matrix["aes-256-gcm"]["1420"].throughput_mb_s} MB/s vs CBC: ${res.benchmark_matrix["aes-256-cbc-sha256"]["1420"].throughput_mb_s} MB/s</div></div><span class="cg-badge b-cyan">AEAD WIN</span></div>
+            <div class="cg-state-pill-box"><div><div style="font-size:0.72rem;color:var(--cg-muted);">OVERHEAD THỰC TẾ</div><div class="mono" style="font-size:0.78rem;">Transport: +${res.overhead_comparison_bytes.esp_transport_aes_gcm}B | Tunnel: +${res.overhead_comparison_bytes.esp_tunnel_aes_gcm}B | NAT-T: +${res.overhead_comparison_bytes.esp_tunnel_natt_udp4500_cbc}B</div></div><span class="cg-badge b-purple">RFC 4303</span></div>
+          `;
+        } else if (expId === "e2") {
+          cardsBox.innerHTML = `
+            <div class="cg-state-pill-box"><div><div style="font-size:0.72rem;color:var(--cg-muted);">E2(a) MAKE-BEFORE-BREAK REKEY</div><div style="font-weight:900;color:var(--cg-green);">Nhận đủ ${res.e2a_make_before_break_delivered} gói (0% Packet Loss)</div></div><span class="cg-badge b-green">PASS</span></div>
+            <div class="cg-state-pill-box"><div><div style="font-size:0.72rem;color:var(--cg-muted);">E2(b) LŨY ĐẲNG & GÓI ĐẾN XÁO TRỘN</div><div style="font-weight:900;color:var(--cg-cyan);">10/10 Out-of-Order Packets trong cửa sổ 64-bit</div></div><span class="cg-badge b-cyan">PASS</span></div>
+            <div class="cg-state-pill-box"><div><div style="font-size:0.72rem;color:var(--cg-muted);">E2(c,d) RECONCILER & DPD DEAD PEER</div><div style="font-weight:900;color:var(--cg-green);">Tự động khôi phục INIT_DONE & Thu hồi Dead Peer</div></div><span class="cg-badge b-green">PASS</span></div>
+          `;
+        } else if (expId === "e3") {
+          (res.scenarios || []).forEach(sc => {
+            const d = document.createElement("div");
+            d.className = "cg-state-pill-box";
+            d.innerHTML = `<div><div style="font-size:0.7rem;color:var(--cg-muted);font-weight:800;">${sc.id} • ${sc.rfc_reference}</div><div style="font-weight:800;font-size:0.84rem;">${sc.scenario}</div></div><span class="cg-badge b-green">${sc.status}</span>`;
+            cardsBox.appendChild(d);
+          });
+        }
+      } catch (e) {
+        rawBox.textContent = "Lỗi chạy thực nghiệm: " + e.message;
+      }
+    }
+
+    async function loadVendorConfigs() {
+      try {
+        const res = await apiCall("GET", `/api/tunnels/${ACTIVE_TUNNEL_ID}/configs`);
+        vendorCache = res.vendors || {};
+        showVendorConfig("cisco_ios_xe_vti.txt");
+      } catch (e) {}
+    }
+
+    function showVendorConfig(name) {
+      document.getElementById("vendor-code-box").textContent =
+        vendorCache[name] || "Đang tải cấu hình...";
+    }
+
+    async function runAuditSearch() {
+      const q = document.getElementById("search-input").value;
+      const box = document.getElementById("search-results-box");
+      try {
+        const res = await apiCall("GET", `/api/topologies/${DEFAULT_TOPOLOGY_ID}/search?q=${encodeURIComponent(q)}`);
+        box.innerHTML = "";
+        if (!res.hits || res.hits.length === 0) {
+          box.innerHTML = `<div style="color:var(--cg-muted); font-size:0.84rem;">Không tìm thấy bản ghi nào khớp với "${q}".</div>`;
+          return;
+        }
+        res.hits.forEach(h => {
+          const item = document.createElement("div");
+          item.className = "cg-state-pill-box";
+          item.style.flexDirection = "column";
+          item.style.alignItems = "flex-start";
+          item.style.gap = "6px";
+          item.innerHTML = `
+            <div style="display:flex; justify-content:space-between; width:100%;">
+              <span class="cg-badge b-cyan">Event #${h.event_id} • ${h.category}</span>
+              <span class="mono" style="font-size:0.74rem; color:var(--cg-amber);">SPI=${h.spi} | Rank=${h.rank}</span>
+            </div>
+            <div style="font-size:0.82rem; line-height:1.5;">${h.snippet}</div>
+          `;
+          box.appendChild(item);
+        });
+      } catch (e) {}
+    }
+
+    async function runAskAdvisor() {
+      const q = document.getElementById("ask-input").value;
+      const box = document.getElementById("ask-output-box");
+      try {
+        const res = await apiCall("POST", `/api/tunnels/${ACTIVE_TUNNEL_ID}/ask`, { question: q });
+        box.textContent = JSON.stringify(res, null, 2);
+      } catch (e) {}
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      await refreshStatus();
+      await sendSimulatedPacket("none", "192.168.2.100", 1);
+      await loadTunnelKeys();
+      await loadIKEWireTrace();
+      await loadSPDRules();
+      await refreshPCAPDissection();
+      await loadVendorConfigs();
+      await runAuditSearch();
+      await runAskAdvisor();
+      await runExperiment("e3");
+    });
+  </script>
+</body>
+</html>

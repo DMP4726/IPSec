@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trình Soi Gói Tin Miễn Phí (Mini Wireshark Web)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-active: #334155;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-cyan: #06b6d4;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --icmp-color: #fef08a;
+      --esp-color: #86efac;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: #090d16;
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      color: white;
+      font-weight: 800;
+      padding: 0.4rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    .brand-title h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .brand-title p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .filter-bar {
+      background: #1e293b;
+      padding: 0.5rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .filter-input {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: var(--text);
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+    }
+
+    /* 3 PANES LAYOUT NHƯ WIRESHARK */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* PANE 1: DANH SÁCH GÓI TIN */
+    .packet-list-container {
+      flex: 1;
+      overflow-y: auto;
+      border-bottom: 2px solid var(--border);
+      background: #0f172a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      background: #1e293b;
+      border-bottom: 1px solid #475569;
+      z-index: 10;
+    }
+
+    th {
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    tbody tr.selected {
+      background: #1e3a8a !important;
+      color: #ffffff;
+    }
+
+    td {
+      padding: 0.45rem 0.75rem;
+      white-space: nowrap;
+    }
+
+    .badge-icmp {
+      background: rgba(234, 179, 8, 0.2);
+      color: #fde047;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    .badge-esp {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    /* PANES 2 & 3: CHI TIẾT & HEX DUMP */
+    .bottom-panes {
+      height: 48%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #0b1120;
+    }
+
+    .tree-pane, .hex-pane {
+      overflow-y: auto;
+      padding: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+    }
+
+    .tree-pane {
+      border-right: 1px solid var(--border);
+    }
+
+    .pane-header {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 0.4rem;
+    }
+
+    .tree-item {
+      margin-bottom: 0.5rem;
+    }
+
+    .tree-title {
+      font-weight: 700;
+      color: #38bdf8;
+      cursor: pointer;
+      margin-bottom: 0.25rem;
+    }
+
+    .tree-content {
+      padding-left: 1.25rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .hex-dump {
+      line-height: 1.6;
+      color: #94a3b8;
+    }
+
+    .hex-highlight {
+      color: #34d399;
+      font-weight: bold;
+    }
+
+    .hex-danger {
+      color: #fb7185;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-logo">PACKET-VIEW</div>
+      <div class="brand-title">
+        <h1>Trình Soi Gói Tin Miễn Phí (Wireshark Web Viewer)</h1>
+        <p>100% Offline • Không cài đặt • Mở trực tiếp trong trình duyệt</p>
+      </div>
+    </div>
+    <div style="font-size: 0.8rem; color: #34d399; font-weight: 600;">
+      ● Đang đọc file: ipsec_demo_traffic.pcap (7 gói tin)
+    </div>
+  </header>
+
+  <div class="filter-bar">
+    <span style="font-size: 0.8rem; font-weight: bold; color: var(--text-muted);">BỘ LỌC HIỂN THỊ:</span>
+    <input type="text" class="filter-input" value="icmp || esp" readonly>
+    <span style="font-size: 0.75rem; color: #94a3b8;">(Hiển thị đối chiếu 2 gói ICMP lộ dữ liệu và 5 gói ESP mã hóa)</span>
+  </div>
+
+  <div class="workspace">
+    <!-- PANE 1: DANH SÁCH GÓI TIN -->
+    <div class="packet-list-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Số No.</th>
+            <th>Thời gian</th>
+            <th>IP Nguồn</th>
+            <th>IP Đích</th>
+            <th>Giao thức</th>
+            <th>Độ dài</th>
+            <th>Thông tin tóm tắt (Info)</th>
+          </tr>
+        </thead>
+        <tbody id="packet-tbody">
+          <!-- Gói 1: ICMP Cleartext -->
+          <tr onclick="selectPacket(0)" class="selected" id="row-0">
+            <td>1</td>
+            <td>0.000000</td>
+            <td>192.168.1.100</td>
+            <td>192.168.2.100</td>
+            <td><span class="badge-icmp">ICMP</span></td>
+            <td>73 bytes</td>
+            <td>Echo (ping) request  id=0x1234, seq=1 (CHƯA BẬT IPSEC - BỊ LỘ CHỮ RÕ!)</td>
+          </tr>
+          <!-- Gói 2: ICMP Cleartext -->
+          <tr onclick="selectPacket(1)" id="row-1">
+            <td>2</td>
+            <td>0.050000</td>
+            <td>192.168.1.100</td>
+            <td>192.168.2.100</td>
+            <td><span class="badge-icmp">ICMP</span></td>
+            <td>73 bytes</td>
+            <td>Echo (ping) request  id=0x1234, seq=2 (CHƯA BẬT IPSEC - BỊ LỘ CHỮ RÕ!)</td>
+          </tr>
+          <!-- Gói 3: ESP Encrypted -->
+          <tr onclick="selectPacket(2)" id="row-2">
+            <td>3</td>
+            <td>0.100000</td>
+            <td>203.0.113.1</td>
+            <td>203.0.113.6</td>
+            <td><span class="badge-esp">ESP</span></td>
+            <td>140 bytes</td>
+            <td>ESP (Protocol 50)  SPI=0xc3b84e21, Seq=1 (ĐÃ MÃ HÓA AES-256 HOÀN TOÀN)</td>
+          </tr>
+          <!-- Gói 4: ESP Encrypted -->
+          <tr onclick="selectPacket(3)" id="row-3">
+            <td>4</td>
+            <td>0.150000</td>
+            <td>203.0.113.1</td>
+            <td>203.0.113.6</td>
+            <td><span class="badge-esp">ESP</span></td>
+            <td>140 bytes</td>
+            <td>ESP (Protocol 50)  SPI=0xc3b84e21, Seq=2 (ĐÃ MÃ HÓA AES-256 HOÀN TOÀN)</td>
+          </tr>
+          <!-- Gói 5: ESP Encrypted -->
+          <tr onclick="selectPacket(4)" id="row-4">
+            <td>5</td>
+            <td>0.200000</td>
+            <td>203.0.113.1</td>
+            <td>203.0.113.6</td>
+            <td><span class="badge-esp">ESP</span></td>
+            <td>140 bytes</td>
+            <td>ESP (Protocol 50)  SPI=0xc3b84e21, Seq=3 (ĐÃ MÃ HÓA AES-256 HOÀN TOÀN)</td>
+          </tr>
+          <!-- Gói 6: ESP Encrypted -->
+          <tr onclick="selectPacket(5)" id="row-5">
+            <td>6</td>
+            <td>0.250000</td>
+            <td>203.0.113.1</td>
+            <td>203.0.113.6</td>
+            <td><span class="badge-esp">ESP</span></td>
+            <td>140 bytes</td>
+            <td>ESP (Protocol 50)  SPI=0xc3b84e21, Seq=4 (ĐÃ MÃ HÓA AES-256 HOÀN TOÀN)</td>
+          </tr>
+          <!-- Gói 7: ESP Encrypted -->
+          <tr onclick="selectPacket(6)" id="row-6">
+            <td>7</td>
+            <td>0.300000</td>
+            <td>203.0.113.1</td>
+            <td>203.0.113.6</td>
+            <td><span class="badge-esp">ESP</span></td>
+            <td>140 bytes</td>
+            <td>ESP (Protocol 50)  SPI=0xc3b84e21, Seq=5 (ĐÃ MÃ HÓA AES-256 HOÀN TOÀN)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PANE 2 & 3: CÂY CHI TIẾT & HEX DUMP -->
+    <div class="bottom-panes">
+      <div class="tree-pane" id="packet-details">
+        <!-- Chi tiết gói tin sẽ render bằng JavaScript -->
+      </div>
+      <div class="hex-pane" id="packet-hex">
+        <!-- Hex Dump sẽ render bằng JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const packetsData = [
+      {
+        id: 1,
+        type: "ICMP",
+        details: `
+          <div class="pane-header">Cấu trúc chi tiết gói tin #1 (Không bảo mật)</div>
+          <div class="tree-item">
+            <div class="tree-title">▶ Frame 1: 73 bytes on wire</div>
+            <div class="tree-content">Ethernet II, Src: 00:11:22:33:44:55, Dst: 66:77:88:99:aa:bb</div>
+          </div>
+          <div class="tree-item">
+            <div class="tree-title">▶ Internet Protocol Version 4 (IPv4)</div>
+            <div class="tree-content">
+              • Nguồn (Source IP): <span style="color:#fde047;">192.168.1.100</span> (LỘ IP NỘI BỘ)<br>
+              • Đích (Dest IP): <span style="color:#fde047;">192.168.2.100</span><br>
+              • Protocol: ICMP (1)<br>
+              • Header Checksum: 0xb1b2 [Correct]
+            </div>
+          </div>
+          <div class="tree-item">
+            <div class="tree-title">▶ Internet Control Message Protocol (ICMP)</div>
+            <div class="tree-content">
+              • Type: 8 (Echo (ping) request)<br>
+              • Code: 0<br>
+              • Checksum: 0xccd5<br>
+              • Identifier: 0x1234<br>
+              • Sequence Number: 1<br>
+              • <strong style="color:#f43f5e;">Data (33 bytes): "UNENCRYPTED_PING_MESSAGE_SEQ_1"</strong><br>
+              <em style="color:#f43f5e;">===> Kẻ nghe lén đọc được toàn bộ tin nhắn mật!</em>
+            </div>
+          </div>
+        `,
+        hex: `
+<div class="pane-header">Hex Dump & ASCII View (Gói #1)</div>
+<div class="hex-dump">
+0000   45 00 00 49 03 e9 40 00  40 01 b1 b2 c0 a8 01 64   E..I..@.@......d
+0010   c0 a8 02 64 08 00 cc d5  12 34 00 01 <span class="hex-danger">55 4e 45 4e</span>   ...d.....4..UNEN
+0020   <span class="hex-danger">43 52 59 50 54 45 44 5f  50 49 4e 47 5f 4d 45 53</span>   CRYPTED_PING_MES
+0030   <span class="hex-danger">53 41 47 45 5f 53 45 51  5f 31</span>                     SAGE_SEQ_1
+
+<span class="hex-danger">CẢNH BÁO: Toàn bộ chuỗi "UNENCRYPTED_PING_MESSAGE_SEQ_1"
+hiển thị rõ ràng ở dạng văn bản thuần (Clear-text)!</span>
+</div>
+        `
+      },
+      {
+        id: 2,
+        type: "ICMP",
+        details: `
+          <div class="pane-header">Cấu trúc chi tiết gói tin #2 (Không bảo mật)</div>
+          <div class="tree-item">
+            <div class="tree-title">▶ Internet Protocol Version 4 (IPv4)</div>
+            <div class="tree-content">
+              • Src: 192.168.1.100 | Dst: 192.168.2.100 | Protocol: ICMP (1)
+            </div>
+          </div>
+          <div class="tree-item">
+            <div class="tree-title">▶ Internet Control Message Protocol</div>
+            <div class="tree-content">
+              • Type: 8 (Echo request), Seq=2<br>
+              • Data: "UNENCRYPTED_PING_MESSAGE_SEQ_2" (LỘ RÕ RÀNG)
+            </div>
+          </div>
+        `,
+        hex: `
+<div class="pane-header">Hex Dump & ASCII View (Gói #2)</div>
+<div class="hex-dump">
+0000   45 00 00 49 03 ea 40 00  40 01 b1 b1 c0 a8 01 64   E.....@.@......d
+0010   c0 a8 02 64 08 00 cc d4  12 34 00 02 <span class="hex-danger">55 4e 45 4e</span>   ...d.....4..UNEN
+0020   <span class="hex-danger">43 52 59 50 54 45 44 5f  50 49 4e 47 5f 4d 45 53</span>   CRYPTED_PING_MES
+0030   <span class="hex-danger">53 41 47 45 5f 53 45 51  5f 32</span>                     SAGE_SEQ_2
+</div>
+        `
+      },
+      {
+        id: 3,
+        type: "ESP",
+        details: `
+          <div class="pane-header">Cấu trúc chi tiết gói tin #3 (ĐÃ QUA IPSEC ESP TUNNEL)</div>
+          <div class="tree-item">
+            <div class="tree-title">▶ New Outer IPv4 Header (Tạo bởi Router 1)</div>
+            <div class="tree-content">
+              • Src IP: <span style="color:#38bdf8;">203.0.113.1</span> (IP Công cộng Gateway HQ)<br>
+              • Dst IP: <span style="color:#38bdf8;">203.0.113.6</span> (IP Công cộng Gateway Branch)<br>
+              • Protocol: <strong style="color:#34d399;">50 (ESP - Encapsulating Security Payload)</strong><br>
+              <em style="color:#34d399;">[✓] IP nội bộ 192.168.1.100 đã được ẩn giấu hoàn toàn!</em>
+            </div>
+          </div>
+          <div class="tree-item">
+            <div class="tree-title">▶ Encapsulating Security Payload (ESP Header)</div>
+            <div class="tree-content">
+              • Security Parameters Index (SPI): <strong>0xc3b84e21</strong> (Định danh SA)<br>
+              • Sequence Number: <strong>1</strong> (Chống Replay Attack)<br>
+              • IV: 16 bytes ngẫu nhiên phục vụ CBC mode
+            </div>
+          </div>
+          <div class="tree-item">
+            <div class="tree-title">▶ Encrypted Payload Data (Mã hóa AES-256)</div>
+            <div class="tree-content">
+              • Ciphertext (80 bytes): <span style="color:#34d399;">[Dữ liệu nhị phân giả ngẫu nhiên]</span><br>
+              • Toàn bộ gói ICMP ban đầu đã bị khóa chặt bên trong khối mã hóa này.<br>
+              • Kẻ nghe lén không thể đọc được nội dung ping hay số serial!
+            </div>
+          </div>
+          <div class="tree-item">
+            <div class="tree-title">▶ Authentication Data (ICV)</div>
+            <div class="tree-content">
+              • ICV (HMAC-SHA256): 16 bytes chữ ký toàn vẹn không thể giả mạo.
+            </div>
+          </div>
+        `,
+        hex: `
+<div class="pane-header">Hex Dump & ASCII View (Gói #3 - Đã mã hóa)</div>
+<div class="hex-dump">
+0000   45 00 00 8c 03 e9 40 00  40 32 be 4e cb 00 71 01   E.....@.@2.N..q.
+0010   cb 00 71 06 <span class="hex-highlight">c3 b8 4e 21</span>  <span class="hex-highlight">00 00 00 01</span> fa 48 11 b7   ..q...N!.....H..
+0020   4b 67 02 ba 80 13 4b ac  b4 1e 39 1c 9f da 28 6a   Kg....K...9...(j
+0030   e2 a8 a5 65 9a 91 b0 37  64 bc c8 a8 96 b3 c9 94   ...e...7d.......
+0040   c4 74 02 e1 71 0a a6 a7  b3 4e e9 92 18 b2 87 d1   .t..q....N......
+0050   7d 28 88 43 ba b1 6e 43  9a 85 f5 d6 75 71 13 51   }(.C..nC....uq.Q
+0060   99 fa 56 41 ef d8 7a 62  7a 78 ad 40 81 41 75 90   ..VA..zbzx.@.Au.
+0070   96 24 35 1f 28 96 3f ca  88 4f 13 8e <span class="hex-highlight">f9 70 bb 2d</span>   .$5.(.?..O...p.-
+0080   <span class="hex-highlight">5e a2 ea 46 9d 47 b7 95  02 53 39 10</span>               ^..F.G...S9.
+
+<span class="hex-highlight">KẾT QUẢ AN TOÀN:
+Không còn bất kỳ từ ngữ nào ở dạng văn bản rõ.
+Toàn bộ gói tin chỉ gồm SPI, IV, Ciphertext và Auth ICV!</span>
+</div>
+        `
+      }
+    ];
+
+    function selectPacket(index) {
+      document.querySelectorAll('#packet-tbody tr').forEach((tr, i) => {
+        tr.classList.toggle('selected', i === index);
+      });
+
+      const data = packetsData[index] || packetsData[2];
+      document.getElementById('packet-details').innerHTML = data.details;
+      document.getElementById('packet-hex').innerHTML = data.hex;
+    }
+
+    // Mặc định chọn gói số 1 lúc tải trang
+    selectPacket(0);
+  </script>
+</body>
+</html>

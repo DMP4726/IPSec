@@ -1,0 +1,32 @@
+{
+  "experiment": "E2_FAULT_RECOVERY_AND_RECONCILER",
+  "e2a_make_before_break_delivered": "200/200",
+  "e2b_idempotent_and_ooo": true,
+  "e2c_stuck_init_repaired": true,
+  "e2d_dpd_dead_peer_detected": true,
+  "reconciler_report": {
+    "checked_tunnels": 2,
+    "actions_taken": [
+      {
+        "tunnel_id": "tunnel-stuck-init",
+        "case": "STUCK_INIT_DONE_RECOVERY",
+        "action": "COMPLETED_IKE_AUTH_AND_ACTIVATED_CHILD_SA",
+        "new_spi_out": "0x750491A7"
+      },
+      {
+        "tunnel_id": "tunnel-dead-peer",
+        "case": "DPD_DEAD_PEER_TIMEOUT",
+        "action": "SET_DOWN_AND_EXPIRE_SA",
+        "detail": "Peer không phản hồi DPD sau 45.0s (> 30.0s)"
+      }
+    ],
+    "metrics": {
+      "runs_count": 1,
+      "rekeyed_tunnels": 0,
+      "expired_cleaned": 0,
+      "stuck_init_repaired": 1,
+      "dpd_dead_peers_detected": 1
+    }
+  },
+  "all_passed": true
+}

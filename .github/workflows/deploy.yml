@@ -1,0 +1,36 @@
+name: Release & Artifact Verification — SecTunnel IPSec
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-verify:
+    name: Full Verification, PCAP Generation & Multi-Vendor Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install fastapi uvicorn sqlalchemy httpx pytest cryptography pydantic python-docx
+
+      - name: Execute Full Test Suite & E1-E3 Benchmarks
+        run: |
+          pytest -q
+          python infra/app.py
+          python scripts/e2e_dev.py all
+          python scripts/test_e1_throughput.py
+          python scripts/test_e2_fault_recovery.py
+          python scripts/test_e3_security.py
