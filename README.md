@@ -83,9 +83,9 @@ IPSec/
 
 ---
 
-## 4. Hồ sơ Báo cáo & Slide Bảo vệ Đồ án
+## 4. Hồ sơ Báo cáo 
 
 Toàn bộ tài liệu nộp báo cáo và slide thuyết trình được đặt gọn tại thư mục [ThuMuc_DuAn_IPSec/](file:///c:/Users/MSI/Desktop/IPSec/ThuMuc_DuAn_IPSec):
 1. **Báo cáo Word hoàn chỉnh:** [ThuMuc_DuAn_IPSec/BaoCao_ChuyenSau_IPSec.docx](file:///c:/Users/MSI/Desktop/IPSec/ThuMuc_DuAn_IPSec/BaoCao_ChuyenSau_IPSec.docx)
 2. **Slide PowerPoint 20 trang:** [ThuMuc_DuAn_IPSec/Slide_BaoVe_DoAn_IPSec_UET.pptx](file:///c:/Users/MSI/Desktop/IPSec/ThuMuc_DuAn_IPSec/Slide_BaoVe_DoAn_IPSec_UET.pptx)
-3. **Kịch bản thuyết trình & trả lời câu hỏi hội đồng:** [docs/KichBan_ThuyetTrinh_BaoVe_UET.md](file:///c:/Users/MSI/Desktop/IPSec/docs/KichBan_ThuyetTrinh_BaoVe_UET.md)
+
