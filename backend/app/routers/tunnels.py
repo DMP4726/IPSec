@@ -284,24 +284,53 @@ def ask_security_advisor(tunnel_id: UUID, body: AskIn, user: CurrentUser, db: Da
     norm_q = strip_vietnamese_diacritics(body.question)
     words = {w for w in norm_q.split() if len(w) > 2}
 
-    matched = [
-        ev
-        for ev in s.audit_events
-        if words & set(ev.search_text.split())
-    ][:5]
+    scored = []
+    for ev in s.audit_events:
+        ev_words = set(ev.search_text.split())
+        overlap = len(words & ev_words)
+        if overlap > 0:
+            scored.append((overlap, ev.id, ev))
+    scored.sort(key=lambda item: (-item[0], -item[1]))
+    matched = [item[2] for item in scored[:5]]
 
     if not matched:
         return AskOut(grounded=False, answer=None, citations=[])
 
     top = matched[0]
+    rfc_explain = ""
+    if "replay" in norm_q or "cua so" in norm_q or "phat lai" in norm_q:
+        rfc_explain = (
+            " Cơ chế kỹ thuật (RFC 4303 Mục 3.4.3): Gateway nhận duy trì cửa sổ trượt 64-bit (W=64) tách làm 2 pha "
+            "pre_check(seq) và commit(seq). Nếu Sequence Number nhỏ hơn biên trái (seq < max_seq - 63) hoặc bit tương ứng "
+            "trong bitmap 64-bit đã bằng 1, gói tin bị loại bỏ ngay với mã DROP_DUPLICATE_REPLAY trước khi giải mã."
+        )
+    elif "icv" in norm_q or "tamper" in norm_q or "sua" in norm_q or "bit" in norm_q or "gcm" in norm_q:
+        rfc_explain = (
+            " Cơ chế kỹ thuật (RFC 4303 Mục 3.3.3 & RFC 4106): Gateway kiểm tra thẻ xác thực AES-256-GCM Tag 128-bit "
+            "(hoặc HMAC-SHA256-128 bằng hmac.compare_digest thời gian hằng số) trên AAD (SPI || SeqNum) và Ciphertext "
+            "TRƯỚC khi gọi commit(seq), giúp chống cả tấn công sửa bit lẫn đầu độc cửa sổ trượt (Window Poisoning)."
+        )
+    elif "ike" in norm_q or "cookie" in norm_q or "dh" in norm_q or "khoa" in norm_q:
+        rfc_explain = (
+            " Cơ chế kỹ thuật (RFC 7296 Mục 2.6 & 2.14): IKEv2 dẫn xuất SKEYSEED = prf(Ni | Nr, g^ir) và chuỗi đệ quy "
+            "prf+ sinh 7 khóa độc lập; khi số Half-Open SAs vượt ngưỡng, Gateway kích hoạt Stateless Cookie HMAC-SHA256."
+        )
+    elif "spd" in norm_q or "bypass" in norm_q or "dns" in norm_q or "5-tuple" in norm_q:
+        rfc_explain = (
+            " Cơ chế kỹ thuật (RFC 4301 Mục 5.1): Mọi gói tin đi qua Gateway đều được đối chiếu bộ chọn 5-Tuple "
+            "(Src IP, Dst IP, Protocol, Src Port, Dst Port) theo thứ tự ưu tiên: PROTECT (đóng gói ESP/AH), "
+            "BYPASS (đi thẳng dạng rõ 0B overhead), hoặc DISCARD (chặn tại biên)."
+        )
+
     answer_text = (
-        f"Theo nhật ký kiểm toán an ninh của đường hầm '{s.title}' (SPI={top.spi}): {top.detail} "
-        f"[Trạng thái xử lý: {top.verdict}, Mức độ: {top.severity}]."
+        f"Theo nhật ký kiểm toán an ninh của đường hầm '{s.title}' (Sự kiện #{top.id}, phân loại {top.category}, "
+        f"SPI={top.spi}, Seq={top.seq_num}): {top.detail} "
+        f"[Phán quyết: {top.verdict} · Mức độ: {top.severity}].{rfc_explain}"
     )
     return AskOut(
         grounded=True,
         answer=answer_text,
-        citations=[Citation(event_id=ev.id, category=ev.category, spi=ev.spi) for ev in matched[:2]],
+        citations=[Citation(event_id=ev.id, category=ev.category, spi=ev.spi) for ev in matched[:3]],
     )
 
 
@@ -351,8 +380,10 @@ def get_ikev2_wire_trace(tunnel_id: UUID, user: CurrentUser, db: Database) -> di
     )
 
     pki = X509PKIAuthenticator(algo="ecdsa-p256")
-    gw_priv, _, gw_cert_der = pki.issue_gateway_certificate("Gateway-R1", topo.local_gw_ip)
-    sig = pki.sign_ike_auth_octets(gw_priv, msg1_bytes)
+    gw_priv_i, gw_cert_i, gw_cert_der_i = pki.issue_gateway_certificate("Gateway-R1", topo.local_gw_ip)
+    gw_priv_r, gw_cert_r, gw_cert_der_r = pki.issue_gateway_certificate("Gateway-R2", topo.remote_gw_ip)
+    sig_i = pki.sign_ike_auth_octets(gw_priv_i, msg1_bytes)
+    sig_r = pki.sign_ike_auth_octets(gw_priv_r, msg2_bytes)
     sk_e = os.urandom(32)
 
     msg3_bytes = IKEv2WirePacketCodec.wrap_encrypted_sk_payload(
@@ -364,11 +395,35 @@ def get_ikev2_wire_trace(tunnel_id: UUID, user: CurrentUser, db: Database) -> di
         message_id=1,
         inner_payload_tuples=[
             (IKEv2Const.PAYLOAD_IDi, IKEv2WirePacketCodec.build_id_ipv4_payload_body(topo.local_gw_ip)),
-            (IKEv2Const.PAYLOAD_CERT, gw_cert_der),
+            (IKEv2Const.PAYLOAD_CERT, gw_cert_der_i),
             (
                 IKEv2Const.PAYLOAD_AUTH,
-                IKEv2WirePacketCodec.build_auth_payload_body(IKEv2Const.AUTH_METHOD_ECDSA_SHA256_P256, sig),
+                IKEv2WirePacketCodec.build_auth_payload_body(IKEv2Const.AUTH_METHOD_ECDSA_SHA256_P256, sig_i),
             ),
+            (IKEv2Const.PAYLOAD_SA, b"SAi2_CHILD_ESP_AES256GCM16"),
+            (IKEv2Const.PAYLOAD_TSi, f"TSi:{topo.local_lan_cidr}".encode()),
+            (IKEv2Const.PAYLOAD_TSr, f"TSr:{topo.remote_lan_cidr}".encode()),
+        ],
+        sk_e=sk_e,
+    )
+
+    msg4_bytes = IKEv2WirePacketCodec.wrap_encrypted_sk_payload(
+        spi_i=spi_i,
+        spi_r=spi_r,
+        exchange_type=IKEv2Const.EXCHANGE_IKE_AUTH,
+        is_initiator=False,
+        is_response=True,
+        message_id=1,
+        inner_payload_tuples=[
+            (IKEv2Const.PAYLOAD_IDr, IKEv2WirePacketCodec.build_id_ipv4_payload_body(topo.remote_gw_ip)),
+            (IKEv2Const.PAYLOAD_CERT, gw_cert_der_r),
+            (
+                IKEv2Const.PAYLOAD_AUTH,
+                IKEv2WirePacketCodec.build_auth_payload_body(IKEv2Const.AUTH_METHOD_ECDSA_SHA256_P256, sig_r),
+            ),
+            (IKEv2Const.PAYLOAD_SA, b"SAr2_CHILD_ESP_AES256GCM16"),
+            (IKEv2Const.PAYLOAD_TSi, f"TSi:{topo.local_lan_cidr}".encode()),
+            (IKEv2Const.PAYLOAD_TSr, f"TSr:{topo.remote_lan_cidr}".encode()),
         ],
         sk_e=sk_e,
     )
@@ -376,8 +431,9 @@ def get_ikev2_wire_trace(tunnel_id: UUID, user: CurrentUser, db: Database) -> di
     parsed1 = IKEv2WirePacketCodec.parse_ike_packet(msg1_bytes)
     parsed2 = IKEv2WirePacketCodec.parse_ike_packet(msg2_bytes)
     parsed3 = IKEv2WirePacketCodec.unwrap_encrypted_sk_payload(msg3_bytes, sk_e)
+    parsed4 = IKEv2WirePacketCodec.unwrap_encrypted_sk_payload(msg4_bytes, sk_e)
 
-    for p in (parsed1, parsed2, parsed3):
+    for p in (parsed1, parsed2, parsed3, parsed4):
         for pl in p.get("payloads", []):
             pl.pop("body_bytes", None)
         for pl in p.get("decrypted_inner_payloads", []):
@@ -386,10 +442,13 @@ def get_ikev2_wire_trace(tunnel_id: UUID, user: CurrentUser, db: Database) -> di
     return {
         "tunnel_id": str(s.id),
         "x509_ca_subject": pki.ca_cert.subject.rfc4514_string(),
+        "gw_r1_cert_subject": gw_cert_i.subject.rfc4514_string(),
+        "gw_r2_cert_subject": gw_cert_r.subject.rfc4514_string(),
         "messages": [
-            {"step": 1, "name": "IKE_SA_INIT Request", "raw_len": len(msg1_bytes), "dissection": parsed1},
-            {"step": 2, "name": "IKE_SA_INIT Response", "raw_len": len(msg2_bytes), "dissection": parsed2},
-            {"step": 3, "name": "IKE_AUTH Encrypted SK{IDi, CERT, AUTH}", "raw_len": len(msg3_bytes), "dissection": parsed3},
+            {"step": 1, "direction": f"{topo.local_gw_ip}:500 -> {topo.remote_gw_ip}:500", "name": "Gói 1: IKE_SA_INIT Request (SAi1, KEi, Ni, NAT-D)", "raw_len": len(msg1_bytes), "dissection": parsed1},
+            {"step": 2, "direction": f"{topo.remote_gw_ip}:500 -> {topo.local_gw_ip}:500", "name": "Gói 2: IKE_SA_INIT Response (SAr1, KEr, Nr)", "raw_len": len(msg2_bytes), "dissection": parsed2},
+            {"step": 3, "direction": f"{topo.local_gw_ip}:4500 -> {topo.remote_gw_ip}:4500", "name": "Gói 3: IKE_AUTH Request SK{IDi, CERT, AUTH, SAi2, TSi, TSr}", "raw_len": len(msg3_bytes), "dissection": parsed3},
+            {"step": 4, "direction": f"{topo.remote_gw_ip}:4500 -> {topo.local_gw_ip}:4500", "name": "Gói 4: IKE_AUTH Response SK{IDr, CERT, AUTH, SAr2, TSi, TSr}", "raw_len": len(msg4_bytes), "dissection": parsed4},
         ],
     }
 

@@ -209,7 +209,7 @@ def test_ikev2_wire_trace_and_full_7_attack_security_audit_endpoints():
 
     trace = client.get(f"/api/tunnels/{tun['id']}/ike-wire-trace", headers=S)
     assert trace.status_code == 200
-    assert len(trace.json()["messages"]) == 3
+    assert len(trace.json()["messages"]) == 4
     assert "SecTunnel Global VPN Root CA" in trace.json()["x509_ca_subject"]
 
     audit = client.post(f"/api/tunnels/{tun['id']}/run-security-audit", headers=S)

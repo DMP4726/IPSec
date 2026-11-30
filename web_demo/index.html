@@ -755,12 +755,20 @@
       border-radius: 10px;
       padding: 12px 14px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      line-height: 1.6;
+      font-size: 11.5px;
+      line-height: 1.55;
       color: #1e293b;
       overflow: auto;
       white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
       max-height: 340px;
+    }
+    .cg-hex-dump {
+      white-space: pre;
+      word-break: normal;
+      overflow-wrap: normal;
+      font-size: 11px;
     }
 
     .bitmap-grid {
@@ -1189,13 +1197,13 @@
               <div style="font-size:12px; font-weight:600; color:var(--ink); margin-bottom:6px;">
                 1. Gói tin gốc trong mạng LAN (Cleartext Hex)
               </div>
-              <div class="cg-code" id="box-cleartext-hex" style="height:230px;"></div>
+              <div class="cg-code cg-hex-dump" id="box-cleartext-hex" style="height:230px;"></div>
             </div>
             <div>
               <div style="font-size:12px; font-weight:600; color:var(--primary); margin-bottom:6px;">
                 2. Gói tin trên đường truyền WAN (Encrypted ESP Wire Hex)
               </div>
-              <div class="cg-code" id="box-wire-hex" style="height:230px; color:var(--primary);"></div>
+              <div class="cg-code cg-hex-dump" id="box-wire-hex" style="height:230px; color:var(--primary);"></div>
             </div>
           </div>
         </div>
@@ -1445,29 +1453,33 @@
       });
     }
 
-    function spawnCanvasPacket(mode) {
+    function spawnCanvasPacket(mode, customLabel = null) {
       let color = "#34d399";
-      let label = "ESP (SPI=0xC3B84E21)";
+      const curSpi = (document.getElementById("st-spi")?.textContent || "SPI: 0xC3B84E21").replace("SPI: ", "").trim();
+      let label = customLabel || `ESP (${curSpi} · AES-GCM)`;
       let blocked = false;
       let dropAtR1 = false;
 
-      if (mode === "ATTACK_BLOCKED") {
+      if (mode === "ATTACK_BLOCKED" || mode === "CHALLENGE_ISSUED") {
         color = "#f87171";
-        label = "ATTACK PACKET (DROP)";
+        label = customLabel || "CHẶN TẠI GW R2 (DROP)";
         blocked = true;
-      } else if (mode === "DROPPED_BY_SPD") {
+      } else if (mode === "DROPPED_BY_SPD" || mode === "DROPPED_PMTU_EXCEEDED") {
         color = "#f87171";
-        label = "SPD DISCARD";
+        label = customLabel || "CHẶN TẠI GW R1 (SPD/MTU)";
         dropAtR1 = true;
       } else if (mode === "BYPASSED_CLEARTEXT") {
         color = "#fbbf24";
-        label = "CLEARTEXT BYPASS (8.8.8.8)";
+        label = customLabel || "BYPASS CLEARTEXT (8.8.8.8)";
       }
+
+      // Xóa hạt ambient cũ để hiệu ứng bấm của người dùng hiển thị tức thì, không bị chồng chữ
+      particles = [];
 
       for (let i = 0; i < 3; i++) {
         particles.push({
-          progress: -i * 0.08,
-          speed: 0.012,
+          progress: -i * 0.09,
+          speed: 0.011,
           color,
           label: i === 0 ? label : "",
           blocked,
@@ -1477,22 +1489,36 @@
       }
     }
 
+    function setActiveChipByText(keyword) {
+      document.querySelectorAll(".cg-chip").forEach(btn => {
+        if (btn.textContent.includes(keyword)) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+    }
+
     function drawNetworkStage() {
       const w = canvas.parentElement.clientWidth;
       const h = canvas.parentElement.clientHeight;
+      if (canvas.width !== Math.floor(w * window.devicePixelRatio) || canvas.height !== Math.floor(h * window.devicePixelRatio)) {
+        resizeCanvas();
+      }
       ctx.clearRect(0, 0, w, h);
 
       ctx.fillStyle = "rgba(255,255,255,0.12)";
       bgStars.forEach(s => {
-        s.x = (s.x + s.v) % w;
+        s.x = (s.x + s.v) % Math.max(1, w);
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      const cy = h * 0.56;
+      // Đặt trục đường hầm ở cy = h * 0.48 để phía trên không đụng HUD top và phía dưới không đụng HUD bottom
+      const cy = h * 0.48;
       const boxW = 122;
-      const boxH = 56;
+      const boxH = 54;
       const halfW = boxW / 2;
       const nodes = [
         { x: w * 0.10, y: cy, title: "PC-1 (LAN A)", ip: "192.168.1.100", color: "#38bdf8" },
@@ -1520,65 +1546,29 @@
       grad.addColorStop(1, "rgba(37, 100, 60, 0.45)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.roundRect(tunStartX, cy - 17, Math.max(40, tunEndX - tunStartX), 34, 10);
+      ctx.roundRect(tunStartX, cy - 16, Math.max(40, tunEndX - tunStartX), 32, 9);
       ctx.fill();
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      // Vẽ nhãn đường hầm có nền tối rõ ràng ở phía trên các hộp Gateway (cy - 44), tuyệt đối không bị hộp R1/R2 che khuất
+      // Vẽ nhãn đường hầm phía trên hộp R1/R2 (cy - 42), tách biệt hoàn toàn với cả 2 hộp
       const tunnelLabel = "IPSEC ESP TUNNEL (AES-256-GCM · 128-BIT ICV)";
       ctx.font = "600 11px 'JetBrains Mono', monospace";
       const lblWidth = ctx.measureText(tunnelLabel).width + 20;
-      ctx.fillStyle = "rgba(8, 10, 13, 0.88)";
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.4)";
+      ctx.fillStyle = "rgba(8, 10, 13, 0.9)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.42)";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(tunCenterX - lblWidth / 2, cy - 58, lblWidth, 22, 6);
+      ctx.roundRect(tunCenterX - lblWidth / 2, cy - 56, lblWidth, 22, 6);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = "#bae6fd";
       ctx.textAlign = "center";
-      ctx.fillText(tunnelLabel, tunCenterX, cy - 43);
+      ctx.fillText(tunnelLabel, tunCenterX, cy - 41);
 
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.progress += p.speed;
-        if (p.progress < 0) continue;
-
-        const maxStop = p.dropAtR1 ? 0.34 : (p.blocked ? 0.66 : 1.0);
-        const clamped = Math.min(p.progress, maxStop);
-        const px = nodes[0].x + (nodes[3].x - nodes[0].x) * clamped;
-
-        if (p.progress >= maxStop && (p.blocked || p.dropAtR1)) {
-          p.explodeRadius += 2.2;
-          ctx.strokeStyle = "#f87171";
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.arc(px, cy, p.explodeRadius, 0, Math.PI * 2);
-          ctx.stroke();
-          if (p.explodeRadius > 36) particles.splice(i, 1);
-          continue;
-        }
-
-        if (p.progress > 1.0) {
-          particles.splice(i, 1);
-          continue;
-        }
-
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(px, cy, 6.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (p.label) {
-          ctx.fillStyle = "#e2e8f0";
-          ctx.font = "600 11px 'JetBrains Mono', monospace";
-          ctx.fillText(p.label, px, cy + 44);
-        }
-      }
-
+      // 1. Vẽ 4 Hộp Nút Mạng trước
       nodes.forEach(n => {
         ctx.fillStyle = "#111827";
         ctx.strokeStyle = n.color;
@@ -1597,6 +1587,76 @@
         ctx.font = "500 11px 'JetBrains Mono', monospace";
         ctx.fillText(n.ip, n.x, n.y + 14);
       });
+
+      // 2. Vẽ các hạt gói tin và nhãn nổi LÊN TRÊN các nút mạng để không bao giờ bị hộp che khuất
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.progress += p.speed;
+        if (p.progress < 0) continue;
+
+        const maxStop = p.dropAtR1 ? 0.34 : (p.blocked ? 0.66 : 1.0);
+        const clamped = Math.min(p.progress, maxStop);
+        const px = nodes[0].x + (nodes[3].x - nodes[0].x) * clamped;
+
+        if (p.progress >= maxStop && (p.blocked || p.dropAtR1)) {
+          p.explodeRadius += 1.8;
+          ctx.strokeStyle = "#f87171";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(px, cy, p.explodeRadius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (p.label) {
+            ctx.font = "600 11px 'JetBrains Mono', monospace";
+            const tw = ctx.measureText(p.label).width + 16;
+            const lx = Math.max(tw / 2 + 12, Math.min(w - tw / 2 - 12, px));
+            ctx.fillStyle = "rgba(127, 29, 29, 0.92)";
+            ctx.strokeStyle = "#f87171";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(lx - tw / 2, cy + 34, tw, 20, 5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#fecaca";
+            ctx.textAlign = "center";
+            ctx.fillText(p.label, lx, cy + 48);
+          }
+
+          if (p.explodeRadius > 38) particles.splice(i, 1);
+          continue;
+        }
+
+        if (p.progress > 1.0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(px, cy, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        if (p.label) {
+          ctx.font = "600 10.5px 'JetBrains Mono', monospace";
+          const tw = ctx.measureText(p.label).width + 16;
+          // Kẹp tọa độ nhãn trong biên [tw/2 + 12, w - tw/2 - 12] để không bao giờ tràn mép trái/phải
+          const lx = Math.max(tw / 2 + 12, Math.min(w - tw / 2 - 12, px));
+          ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(lx - tw / 2, cy + 34, tw, 20, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#f8fafc";
+          ctx.textAlign = "center";
+          ctx.fillText(p.label, lx, cy + 48);
+        }
+      }
 
       requestAnimationFrame(drawNetworkStage);
     }
@@ -1746,35 +1806,92 @@
 
     async function runAttackScenarioCard(scenarioId) {
       const code = scenarioId.toUpperCase();
-      // Với các kịch bản tấn công gói tin ESP trực tiếp (E3-01, E3-02, E3-03, E3-07), vừa chạy mô phỏng gói tin vừa gọi SecurityAuditorDaemon
-      if (code === "E3-01") {
-        await sendSimulatedPacket("replay", "192.168.2.100", 1);
-      } else if (code === "E3-02") {
-        await sendSimulatedPacket("tamper_ciphertext", "192.168.2.100", 1);
-      } else if (code === "E3-03") {
-        await sendSimulatedPacket("spoof_spi", "192.168.2.100", 1);
-      } else if (code === "E3-07") {
-        await sendSimulatedPacket("none", "8.8.8.8", 17);
-      }
+      setActiveChipByText(code);
 
       try {
+        // Với các kịch bản tấn công gói tin ESP trực tiếp (E3-01, E3-02, E3-03, E3-07), chạy mô phỏng để lấy hex dump thật
+        if (code === "E3-01") {
+          await sendSimulatedPacket("replay", "192.168.2.100", 1);
+          spawnCanvasPacket("ATTACK_BLOCKED", "E3-01: DROP DUPLICATE REPLAY");
+        } else if (code === "E3-02") {
+          await sendSimulatedPacket("tamper_ciphertext", "192.168.2.100", 1);
+          spawnCanvasPacket("ATTACK_BLOCKED", "E3-02: ICV TAG MISMATCH DROP");
+        } else if (code === "E3-03") {
+          await sendSimulatedPacket("spoof_spi", "192.168.2.100", 1);
+          spawnCanvasPacket("ATTACK_BLOCKED", "E3-03: SAD LOOKUP FAIL (0xDEADBEEF)");
+        } else if (code === "E3-07") {
+          await sendSimulatedPacket("none", "8.8.8.8", 17);
+          spawnCanvasPacket("BYPASSED_CLEARTEXT", "E3-07: SPD BYPASS (DNS 8.8.8.8)");
+        }
+
         const auditRes = await apiCall("POST", `/api/tunnels/${ACTIVE_TUNNEL_ID}/audit-scenario/${code}`);
         const detailBox = document.getElementById("sim-detail-box");
         const banner = document.getElementById("live-verdict-banner");
+        const r = auditRes.result || {};
 
-        if (code === "E3-04" || code === "E3-05" || code === "E3-06") {
-          spawnCanvasPacket("ATTACK_BLOCKED");
+        if (code === "E3-04") {
+          spawnCanvasPacket("CHALLENGE_ISSUED", "E3-04: STATELESS COOKIE CHALLENGE");
+          document.getElementById("overhead-pill").textContent = "IKEv2 Flood: 25 > 10 Half-Open SAs → Cookie 16B";
+          document.getElementById("bar-spi-seq").textContent = "NOTIFY(COOKIE)";
+          document.getElementById("box-cleartext-hex").textContent =
+`[LUỒNG TẤN CÔNG E3-04 — IKEv2 HALF-OPEN SA FLOOD]
+• Kẻ tấn công gửi 25 gói IKE_SA_INIT liên tiếp từ IP giả mạo
+• Ngưỡng kích hoạt phòng vệ: 10 Half-Open IKE_SAs
+• Mục tiêu tấn công: Ép Gateway R2 tính lũy thừa modulo DH 2048-bit`;
+          document.getElementById("box-wire-hex").textContent =
+`[PHẢN HỒI PHÒNG THỦ CỦA GATEWAY R2 — RFC 7296 MỤC 2.6]
+• Phán quyết     : ${auditRes.verdict} (${r.status})
+• Cơ chế         : Cookie = HMAC-SHA256(Secret, Ni | IPi | SPIi)
+• Cookie Hex     : ${r.cookie_challenge_hex}
+• Bộ nhớ cấp phát: 0 Bytes (Stateless 100%)`;
+        } else if (code === "E3-05") {
+          spawnCanvasPacket("DROPPED_PMTU_EXCEEDED", "E3-05: PMTU 1548B > 1500B (DF=1)");
+          document.getElementById("overhead-pill").textContent = `Gốc: 1478B → ESP Wire: ${r.wire_size || 1548}B (> MTU 1500B)`;
+          document.getElementById("bar-spi-seq").textContent = "ICMP Type 3 Code 4";
+          document.getElementById("box-cleartext-hex").textContent =
+`[LUỒNG KIỂM THỬ E3-05 — GÓI TIN LỚN CÓ CỜ DF=1 (DON'T FRAGMENT)]
+• Kích thước gói IPv4 nội bộ : 1478 Bytes (Cờ DF = 1)
+• Overhead đóng gói ESP CBC  : +70 Bytes (Outer IP + ESP + IV + Pad + ICV)
+• Tổng kích thước sau đóng gói: ${r.wire_size || 1548} Bytes (> WAN Path MTU 1500 Bytes)`;
+          document.getElementById("box-wire-hex").textContent =
+`[PHẢN HỒI PHÒNG THỦ CỦA GATEWAY R1 — RFC 4301 MỤC 8 & RFC 7383]
+• Phán quyết      : ${auditRes.verdict} (${r.status})
+• Bản tin phản hồi: ICMP Type 3 Code 4 (Fragmentation Needed, Next-Hop MTU=1500)
+• Tự động hiệu chỉnh: Kích hoạt TCP MSS Clamping = 1360 Bytes`;
+        } else if (code === "E3-06") {
+          spawnCanvasPacket("ATTACK_BLOCKED", "E3-06: IKEv2 SK AEAD PROTECTED");
+          document.getElementById("overhead-pill").textContent = `IKEv1 Crack: ${r.crack_time_ms} ms | IKEv2: SK Payload #46 AEAD`;
+          document.getElementById("bar-spi-seq").textContent = "SK{IDi, CERT, AUTH}";
+          document.getElementById("box-cleartext-hex").textContent =
+`[ĐỐI CHIẾU LỖ HỔNG IKEv1 AGGRESSIVE MODE (ĐÃ LOẠI BỎ)]
+• Gói số 2 trả băm HASH_R ở dạng KHÔNG MÃ HÓA (Cleartext)
+• Tấn công từ điển Offline dò trúng PSK: "${r.cracked_ikev1_psk}"
+• Thời gian bẻ khóa thực tế            : ${r.crack_time_ms} ms`;
+          document.getElementById("box-wire-hex").textContent =
+`[CƠ CHẾ BẢO VỆ CỦA IKEv2 TRONG SECTUNNEL v1.1 — NIST SP 800-77]
+• Phán quyết     : ${auditRes.verdict} (IKEv2 Protected = ${r.ikev2_protected})
+• Cơ chế bảo vệ  : Toàn bộ IDi, CERT, AUTH ở gói 3 & 4 được bọc trong
+                   Encrypted Payload (SK - Payload #46) mã hóa AES-256-GCM
+                   bằng khóa SK_ei / SK_er dẫn xuất từ DH Group 14.`;
+        }
+
+        if (code === "E3-07") {
+          detailBox.style.background = "var(--amber-subtle)";
+          detailBox.style.borderColor = "#edd7a4";
+          detailBox.style.color = "var(--amber)";
+          banner.style.color = "#fde68a";
+          banner.textContent = `Đã kiểm chứng E3-07: Bộ chọn 5-Tuple SPD (PROTECT / BYPASS / DISCARD)`;
+        } else {
           detailBox.style.background = "var(--danger-subtle)";
           detailBox.style.borderColor = "#f1c9ce";
           detailBox.style.color = "var(--danger)";
-          detailBox.textContent = `[${auditRes.scenario_id} · ${auditRes.verdict}] ${auditRes.summary}`;
           banner.style.color = "#fca5a5";
           banner.textContent = `Đã kiểm chứng phòng thủ ${auditRes.scenario_id}: ${auditRes.verdict}`;
-          document.getElementById("box-wire-hex").textContent = JSON.stringify(auditRes.result, null, 2);
-        } else {
-          detailBox.textContent = `[${auditRes.scenario_id} · ${auditRes.verdict}] ${auditRes.summary}`;
         }
+        detailBox.textContent = `[${auditRes.scenario_id} · ${auditRes.verdict}] ${auditRes.summary}`;
+
         await refreshStatus();
+        await runAuditSearch();
       } catch (e) {
         alert(`Lỗi thực thi kịch bản ${code}: ` + e.message);
       }
@@ -1813,7 +1930,25 @@ Vai trò Sinh viên / Kiểm toán viên (student) bị chặn đọc khóa bí 
       const box = document.getElementById("ike-wire-trace-container");
       try {
         const trace = await apiCall("GET", `/api/tunnels/${ACTIVE_TUNNEL_ID}/ike-wire-trace`);
-        box.textContent = JSON.stringify(trace, null, 2);
+        const lines = [
+          `[PHÂN TÍCH NHỊ PHÂN 4 GÓI BẮT TAY IKEv2 — RFC 7296 & X.509v3 PKI]`,
+          `• Tổ chức cấp phát Root CA : ${trace.x509_ca_subject}`,
+          `• Chứng chỉ số Gateway R1  : ${trace.gw_r1_cert_subject || "CN=Gateway-R1"}`,
+          `• Chứng chỉ số Gateway R2  : ${trace.gw_r2_cert_subject || "CN=Gateway-R2"}`,
+          `--------------------------------------------------------------------------------`
+        ];
+        (trace.messages || []).forEach(m => {
+          const d = m.dissection || {};
+          const hdr = d.header || {};
+          lines.push(`▶ ${m.name} (${m.raw_len} Bytes)`);
+          if (m.direction) lines.push(`  • Chiều truyền : ${m.direction}`);
+          lines.push(`  • IKE Header   : SPI_I=${hdr.spi_i} | SPI_R=${hdr.spi_r} | MsgID=${hdr.message_id} | Flags=${hdr.flags_hex}`);
+          const pls = d.decrypted_inner_payloads || d.payloads || [];
+          const pNames = pls.map(p => `${p.payload_name}(${p.length}B)`).join(" → ");
+          lines.push(`  • Chuỗi Payload: ${pNames}`);
+          lines.push(``);
+        });
+        box.textContent = lines.join("\n");
       } catch (e) {}
     }
 
@@ -1978,6 +2113,14 @@ Vai trò Sinh viên / Kiểm toán viên (student) bị chặn đọc khóa bí 
     function showVendorConfig(name) {
       document.getElementById("vendor-code-box").textContent =
         vendorCache[name] || "Đang tải cấu hình...";
+      document.querySelectorAll("#sec-multivendor .cg-action-btns .cg-btn").forEach(btn => {
+        const onclickAttr = btn.getAttribute("onclick") || "";
+        if (onclickAttr.includes(name)) {
+          btn.className = "cg-btn cg-btn-purple";
+        } else {
+          btn.className = "cg-btn cg-btn-card";
+        }
+      });
     }
 
     async function runAuditSearch() {
@@ -2013,7 +2156,22 @@ Vai trò Sinh viên / Kiểm toán viên (student) bị chặn đọc khóa bí 
       const box = document.getElementById("ask-output-box");
       try {
         const res = await apiCall("POST", `/api/tunnels/${ACTIVE_TUNNEL_ID}/ask`, { question: q });
-        box.textContent = JSON.stringify(res, null, 2);
+        if (!res.grounded) {
+          box.textContent = `[KHÔNG TÌM THẤY TRÍCH DẪN TRONG NHẬT KÝ]\nCâu hỏi "${q}" chưa khớp với sự kiện nào trong nhật ký kiểm toán của đường hầm.`;
+          return;
+        }
+        const cites = (res.citations || [])
+          .map(c => `  • [Sự kiện #${c.event_id}] Phân loại: ${c.category} | SPI: ${c.spi}`)
+          .join("\n");
+        box.textContent =
+`[PHÂN TÍCH CÓ TRÍCH DẪN TỪ NHẬT KÝ KIỂM TOÁN & CHUẨN IETF RFC]
+• Câu hỏi  : ${q}
+• Xác thực : Grounded = TRUE (${(res.citations || []).length} trích dẫn sự kiện)
+--------------------------------------------------------------------------------
+${res.answer}
+
+[DANH SÁCH BẢN GHI TRÍCH DẪN (GROUNDED CITATIONS)]
+${cites}`;
       } catch (e) {}
     }
 
