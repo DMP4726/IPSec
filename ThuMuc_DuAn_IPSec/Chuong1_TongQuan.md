@@ -1,107 +1,54 @@
-# CHƯƠNG 1: TỔNG QUAN VỀ GIAO THỨC BẢO MẬT IPSEC (INTERNET PROTOCOL SECURITY)
+# CHƯƠNG 1: ĐẶT VẤN ĐỀ, PHÂN TÍCH MỐI ĐE DỌA TẦNG MẠNG VÀ KIẾN TRÚC IPSEC (RFC 4301)
 
----
+## 1.1 Phân tích các lỗ hổng kỹ thuật của giao thức IPv4 dưới góc độ mật mã học
 
-## 1.1 Khái quát về IPSec
+Khi thiết kế gói tin IPv4 trong RFC 791, mục tiêu duy nhất của tầng mạng (Layer 3 OSI) là định tuyến gói tin dạng best-effort qua các nút mạng trung gian dựa trên header 20 bytes cố định. Nếu bóc tách cấu trúc 20 bytes này ở mức nhị phân, chúng ta thấy hoàn toàn không có trường dữ liệu nào dành cho mã xác thực thông điệp (MAC - Message Authentication Code), vector khởi tạo (IV - Initialization Vector) hay số thứ tự chống phát lại (Anti-Replay Sequence Number). Sự thiếu hụt này dẫn tới bốn lỗ hổng kỹ thuật trực tiếp mà bất kỳ nút trung gian nào nằm trên đường đi của gói tin (ISP router, switch bị ARP poisoning, hoặc điểm rẽ nhánh cáp) đều có thể khai thác.
 
-### 1.1.1 Định nghĩa
-**IPSec (Internet Protocol Security)** không phải là một giao thức đơn lẻ mà là một **bộ giao thức mở (open protocol suite)** và các tiêu chuẩn bảo mật được chuẩn hóa bởi **IETF (Internet Engineering Task Force)**. IPSec được thiết kế để bảo mật toàn diện cho các luồng truyền thông trên nền tảng mạng IP (bao gồm cả IPv4 và IPv6) thông qua việc sử dụng các dịch vụ mật mã học hiện đại.
+Thứ nhất là lộ hoàn toàn dữ liệu dạng cleartext (Eavesdropping / Passive Sniffing). Nếu một giao thức tầng trên không tự mã hóa (như ICMP, DNS truy vấn UDP cổng 53, Telnet, hoặc các giao thức điều khiển công nghiệp Modbus/TCP), toàn bộ application payload nằm ngay sau header tầng 4 sẽ hiển thị nguyên văn trong khung hex khi bắt bằng Wireshark hoặc `tcpdump`. Ngay cả khi tầng ứng dụng sử dụng TLS/HTTPS để bảo vệ payload tầng 7, phần IPv4 header và TCP/UDP header vẫn nằm ở dạng cleartext. Kẻ nghe lén trên đường WAN vẫn thu thập được chính xác cặp địa chỉ `(Source IP, Destination IP)`, cổng dịch vụ, kích thước từng gói và tần suất truyền để thực hiện phân tích lưu lượng (Traffic Analysis), từ đó suy ngược ra sơ đồ tô-pô mạng nội bộ của tổ chức.
 
-Mục tiêu chính của IPSec là cung cấp khả năng bảo vệ ở tầng mạng (Network Layer - Layer 3), cho phép các thiết bị đầu cuối hoặc các cổng bảo mật (Security Gateways / Firewalls / Routers) thiết lập kết nối an toàn, bảo vệ dữ liệu truyền dẫn trước các hiểm họa đánh cắp dữ liệu (Eavesdropping), giả mạo (Spoofing), và can thiệp sửa đổi gói tin (Tampering / Man-in-the-Middle).
+Thứ hai là cơ chế kiểm tra lỗi của IPv4 hoàn toàn không có tính chất mật mã. Trường `Header Checksum` dài 16 bits tại byte thứ 10 và 11 của IPv4 header được tính bằng thuật toán bù một của tổng các từ 16-bit (16-bit One's Complement Sum theo RFC 1071). Trong quá trình cài đặt hàm `calculate_checksum(data: bytes)` tại file `pipeline/crypto_core/esp_ah_engine.py`, có thể thấy hàm này chỉ là phép cộng số học không khóa:
 
-### 1.1.2 Lịch sử phát triển
-- **Đầu thập niên 1990**: Kiến trúc mạng Internet bùng nổ, nhưng giao thức IPv4 nguyên bản hoàn toàn thiếu hụt các cơ chế bảo mật tích hợp. Viện Tiêu chuẩn An ninh Quốc gia Hoa Kỳ và nhiều nhóm nghiên cứu bắt đầu phát triển các giao thức bảo mật cấp mạng (như SP3, NLSP, swIPe).
-- **Năm 1995 (RFC 1825 – 1829)**: Nhóm công tác IP Security Working Group của IETF công bố tài liệu chuẩn hóa đầu tiên định nghĩa kiến trúc bảo mật cho giao thức Internet.
-- **Năm 1998 (RFC 2401 – 2412 - Phiên bản IPSec v2)**: Cập nhật toàn diện kiến trúc bảo mật IP, xác định cụ thể cơ chế trao đổi khóa IKE (Internet Key Exchange v1) dựa trên ISAKMP và Oakley.
-- **Năm 2005 - nay (RFC 4301 – 4309 - Phiên bản IPSec v3)**: Tái cấu trúc chuẩn IPSec nhằm tăng cường hiệu năng, bổ sung thuật toán mã hóa AES-GCM, cập nhật **IKEv2 (RFC 5996, RFC 7296)** giúp đơn giản hóa quy trình bắt tay, giảm độ trễ đàm phán và tối ưu hóa tính năng chuyển vùng (MOBIKE).
-
-Trong khi đối với **IPv4**, IPSec là một tính năng bổ sung tùy chọn (optional add-on), thì trong thiết kế ban đầu của **IPv6**, IPSec được quy định là một thành phần bắt buộc hỗ trợ (mandated implementation), tạo tiền đề vững chắc cho việc bảo mật mặc định trên mạng Internet thế hệ mới.
-
-### 1.1.3 Vai trò của IPSec trong mô hình tham chiếu OSI
-Trong mô hình tham chiếu **OSI 7 tầng**, IPSec hoạt động trực tiếp tại **Tầng 3 (Network Layer)**:
-
-```
-+------------------------------------+-------------------------------------+
-|      Tầng Mô hình OSI              |    Giao thức Bảo mật Tương ứng      |
-+------------------------------------+-------------------------------------+
-| Tầng 7: Ứng dụng (Application)     | S/MIME, PGP, SSH, HTTPS             |
-| Tầng 6: Trình bày (Presentation)   | (Định dạng & Nén dữ liệu)           |
-| Tầng 5: Phiên (Session)            | SOCKS5, RPC Security                |
-| Tầng 4: Giao vận (Transport)       | TLS / SSL, DTLS                     |
-| Tầng 3: Mạng (Network)             | >>> IPSEC (AH / ESP / IKE) <<<      |
-| Tầng 2: Liên kết dữ liệu (DataLink)| MACsec (802.1AE), L2TP, PPTP        |
-| Tầng 1: Vật lý (Physical)          | Mã hóa đường truyền quang (OTN)     |
-+------------------------------------+-------------------------------------+
+```python
+def calculate_checksum(data: bytes) -> int:
+    if len(data) % 2 != 0:
+        data += b"\x00"
+    total = 0
+    for i in range(0, len(data), 2):
+        word = (data[i] << 8) + data[i + 1]
+        total += word
+        total = (total & 0xFFFF) + (total >> 16)
+    return (~total) & 0xFFFF
 ```
 
-#### Ưu thế chiến lược của việc hoạt động tại Tầng 3:
-1. **Tính trong suốt đối với ứng dụng (Application Transparency)**:
-   - Các ứng dụng ở tầng cao hơn (HTTP, FTP, DNS, VoIP, SMTP...) không cần phải sửa đổi mã nguồn hay có nhận thức về việc dữ liệu đang được bảo vệ bởi IPSec.
-   - Khi ứng dụng gửi gói tin xuống socket TCP/UDP, hệ điều hành hoặc gateway sẽ tự động chặn và đóng gói bảo mật trước khi truyền ra dây mạng.
-2. **Bảo vệ toàn diện mọi loại giao thức giao vận (Protocol Independence)**:
-   - Không chỉ bảo vệ TCP, IPSec bảo vệ cả UDP, ICMP, OSPF, GRE, BGP và bất kỳ giao thức tầng 4 nào chạy trên IP.
-3. **Tính trong suốt đối với người dùng (User Transparency)**:
-   - Toàn bộ cơ chế xác thực, trao đổi khóa và mã hóa diễn ra tự động tại tầng kernel/router, loại bỏ rủi ro do thao tác sai của người dùng cuối.
+Vì phép tính này không phụ thuộc vào bất kỳ khóa bí mật (secret key) nào, một kẻ tấn công Man-in-the-Middle (MITM) đứng giữa đường truyền có thể sửa đổi trực tiếp các bit trong payload hoặc sửa trường `Source IP` (IP Spoofing), sau đó gọi lại đúng công thức bù một trên để ghi đè 2 bytes checksum mới chỉ trong vài micro-giây. Khi gói tin tới máy nhận, tầng IP kiểm tra checksum vẫn báo hợp lệ và đẩy dữ liệu đã bị đầu độc lên tầng trên.
 
----
+Thứ ba là bài toán tấn công phát lại (Replay Attack). Giả sử dữ liệu bên trong gói tin đã được mã hóa bằng một khối cipher đối xứng tĩnh, kẻ tấn công không giải mã được plaintext nhưng vẫn có thể ghi lại (capture) toàn bộ luồng byte của gói tin trên đường dây và bơm (inject) lại gói tin đó vào mạng sau vài giây. Nếu tầng mạng không gắn kèm một số thứ tự đơn điệu tăng dần (monotonically increasing sequence number) được khóa chặt vào chữ ký toàn vẹn của từng gói, bên nhận sẽ giải mã gói tin phát lại ra cùng một plaintext hợp lệ và thực thi lặp lại lệnh nghiệp vụ.
 
-## 1.2 Vì sao phải sử dụng IPSec?
+## 1.2 Lý do lựa chọn bảo mật tại Tầng 3 (IPSec RFC 4301) và đối chiếu với TLS/WireGuard
 
-### 1.2.1 Phân tích các lỗ hổng cố hữu của IPv4 truyền thống
-Giao thức IPv4 (RFC 791) ra đời từ những năm 1980 trong môi trường mạng ARPANET - nơi các nút mạng đều được giả định là đáng tin cậy. Do đó, IPv4 hoàn toàn không tích hợp bất kỳ cơ chế an toàn thông tin nào:
+Để khắc phục các điểm yếu của IPv4, việc đặt lớp bảo mật tại Tầng 3 (Network Layer) thông qua bộ giao thức IPSec (chuẩn hóa trong RFC 4301) giải quyết được bài toán mà các giao thức bảo mật tầng trên như TLS 1.3 (Tầng 4/7) hay SSH không làm được: bảo vệ trong suốt toàn bộ lưu lượng IP (Application Transparency) và che giấu sơ đồ mạng nội bộ (Topology Hiding).
 
-1. **Gói tin dạng Clear-text (Dễ bị Eavesdropping/Sniffing)**:
-   - Toàn bộ nội dung dữ liệu (Data Payload) truyền qua các router trung gian trên Internet đều ở dạng văn bản thuần. Bất kỳ kẻ tấn công nào kiểm soát một router hoặc nằm trên cùng đường truyền mạng (sử dụng ARP Spoofing, TAP, Port Mirroring) đều có thể trích xuất dữ liệu nhạy cảm (mật khẩu, tài liệu tài chính, email...).
-2. **Thiếu cơ chế xác thực nguồn gốc (IP Address Spoofing)**:
-   - Trường địa chỉ nguồn (`Source IP Address`) trong IP Header không có cơ chế ký số chứng thực. Kẻ tấn công có thể dễ dàng tạo ra các gói tin giả mạo địa chỉ nguồn (IP Spoofing) để thực hiện các cuộc tấn công từ chối dịch vụ (DDoS Amplification/Reflection), vượt qua các danh sách kiểm soát truy cập (Access Control List - ACL) dựa trên IP.
-3. **Không có cơ chế kiểm tra tính toàn vẹn gói tin (Data Tampering)**:
-   - Trường `Header Checksum` của IPv4 chỉ kiểm tra lỗi bit ngẫu nhiên xảy ra trên đường truyền cho phần Header, không bảo vệ phần Payload. Kẻ tấn công Man-in-the-Middle (MitM) có thể tự do sửa đổi dữ liệu payload, tính toán lại checksum hợp lệ mà máy đích không thể phát hiện.
-4. **Dễ bị tấn công lặp lại (Replay Attacks)**:
-   - IPv4 không gắn nhãn tuần tự mật mã trên các gói tin. Kẻ tấn công có thể bắt giữ một chuỗi gói tin hợp lệ (ví dụ: gói tin ủy nhiệm thanh toán tài chính) và phát lại (replay) nguyên vẹn chuỗi gói tin đó vào thời điểm sau để trục lợi.
+Khi đặt IPSec ở chế độ đường hầm (Tunnel Mode) trên hai cổng bảo mật (Security Gateways R1 và R2), toàn bộ gói tin IPv4 gốc khởi phát từ máy trạm trong mạng LAN (ví dụ `192.168.1.100 -> 192.168.2.100`, bất kể bên trong là ICMP ping, UDP DNS, TCP hay OSPF) đều bị coi là phần payload thuần túy. Gateway R1 bọc toàn bộ gói IP nội bộ đó vào trong phần ciphertext của giao thức ESP (Encapsulating Security Payload - IP Protocol 50), rồi gắn một Outer IPv4 Header mới mang địa chỉ IP WAN công cộng của hai Gateway (`203.0.113.1 -> 203.0.113.6`). Nhờ cơ chế đóng gói IP-in-IP (`Next Header = 4`) này, các ứng dụng chạy trên máy trạm không cần sửa lại một dòng code socket nào, và kẻ nghe lén trên đường WAN chỉ nhìn thấy duy nhất hai địa chỉ IP của hai Gateway nói chuyện với nhau qua giao thức số 50.
 
-### 1.2.2 Ba trụ cột an ninh thông tin được IPSec hiện thực hóa
+Khi khảo sát để chọn đề tài cho bài tập lớn môn Mật mã và An toàn thông tin, nhóm đã đặt IPSec lên bàn cân so sánh kỹ thuật với hai giải pháp khác là TLS VPN (OpenVPN) và WireGuard:
 
-Để khắc phục hoàn toàn các điểm yếu trên, IPSec cung cấp bộ ba dịch vụ cốt lõi (CIA Triad mở rộng) cùng cơ chế chống tấn công lặp lại:
+| Đặc tính kỹ thuật | TLS / OpenVPN (User-space L4/L7) | WireGuard (Opinionated L3 Tunnel) | IPSec IKEv2 / ESP / AH (RFC 4301 / 7296) |
+| :--- | :--- | :--- | :--- |
+| **Vị trí xử lý trong ngăn xếp** | Chạy trên TCP/UDP ở tầng ứng dụng; dễ gặp hiện tượng TCP-over-TCP meltdown khi mất gói | Tầng 3 qua đóng gói UDP cố định | Tầng 3 nguyên bản (IP Protocol 50 cho ESP, Protocol 51 cho AH, hoặc UDP 4500 khi qua NAT) |
+| **Tính linh hoạt thuật toán (Crypto Agility)** | Phụ thuộc phiên bản TLS cipher suites | Cố định cứng 1 bộ duy nhất (ChaCha20-Poly1305, Curve25519, BLAKE2s); không hỗ trợ AES-GCM phần cứng hay X.509 PKI | Kiến trúc phân tách hoàn toàn giữa khung giao thức và thuật toán: hỗ trợ AES-256-GCM, AES-256-CBC, ChaCha20-Poly1305, DH MODP 2048-bit, ECDH P-256/P-384, RSA/ECDSA X.509v3 và hậu lượng tử ML-KEM (RFC 9370) |
+| **Quản lý chính sách theo luồng (Granular Policy)** | Định tuyến theo bảng route của TUN/TAP interface | Dựa trên `AllowedIPs` đơn giản theo khóa công khai | Cơ sở dữ liệu chính sách SPD 5-tuple độc lập (`src_ip`, `dst_ip`, `proto`, `src_port`, `dst_port`) với 3 hành động rõ ràng: `PROTECT`, `BYPASS`, `DISCARD` |
+| **Tương thích thiết bị hạ tầng mạng** | Không hỗ trợ sẵn trên phần cứng ASIC của Router lõi | Hỗ trợ tốt trên Linux kernel nhưng thiếu chuẩn PKI doanh nghiệp trên Router công nghiệp | Chuẩn bắt buộc trên 100% thiết bị mạng doanh nghiệp (Cisco IOS-XE, Juniper JunOS, Fortinet FortiOS, Linux XFRM, StrongSwan) |
 
-```
-                          KIẾN TRÚC AN NINH IPSEC
-                                     │
-      ┌──────────────────────────────┼──────────────────────────────┐
-      ▼                              ▼                              ▼
- [CONFIDENTIALITY]             [INTEGRITY]                  [AUTHENTICATION]
- (Tính Bảo mật)               (Tính Toàn vẹn)               (Tính Xác thực)
-  Mã hóa đối xứng              Hàm băm mật mã                Chứng chỉ số X.509
- (AES-CBC, AES-GCM)            (HMAC-SHA256)                 hoặc Pre-Shared Key
-      │                              │                              │
-      └──────────────────────────────┼──────────────────────────────┘
-                                     ▼
-                           [ANTI-REPLAY SERVICE]
-                           (Chống phát lại gói tin)
-                           Cửa sổ trượt Sequence
-```
+Chính tính chất Crypto Agility và cấu trúc chặt chẽ giữa ba cơ sở dữ liệu hạt nhân — **SPD (Security Policy Database)**, **SAD (Security Association Database)** và **PAD (Peer Authorization Database)** — khiến IPSec trở thành đối tượng nghiên cứu lý tưởng nhất để cài đặt, mổ xẻ và kiểm chứng các nguyên lý mật mã học ứng dụng.
 
-#### 1. Tính bảo mật (Confidentiality)
-- Dữ liệu nguyên bản (Original IP Payload hoặc toàn bộ Original IP Packet) được mã hóa bằng các thuật toán mã hóa khối đối xứng (Symmetric Block Ciphers) hiện đại:
-  - **AES (Advanced Encryption Standard)**: AES-128, AES-192, AES-256 (chế độ CBC hoặc GCM).
-  - **ChaCha20-Poly1305**: Sử dụng trong các phiên bản IPSec hiện đại nhằm tăng tốc xử lý trên các thiết bị không có phần cứng tăng tốc AES-NI.
-- Kẻ tấn công nghe lén trên đường truyền chỉ thấy các khối nhị phân giả ngẫu nhiên (ciphertext) không thể giải mã nếu không có khóa bí mật đối xứng.
+## 1.3 Phạm vi bài toán và các nguyên tắc thiết kế hệ thống SecTunnel v1.1
 
-#### 2. Tính toàn vẹn dữ liệu (Data Integrity)
-- Đảm bảo dữ liệu không bị sửa đổi, chèn thêm hoặc cắt bớt trong quá trình truyền dẫn từ nguồn tới đích.
-- IPSec sử dụng mã xác thực thông điệp dựa trên hàm băm mật mã: **HMAC (Hash-based Message Authentication Code)** như `HMAC-SHA256`, `HMAC-SHA384`, `HMAC-SHA512`.
-- Bên gửi tính toán mã MAC dựa trên dữ liệu gói tin và khóa bí mật được chia sẻ. Bên nhận khi nhận gói tin sẽ tái tính toán mã MAC; nếu giá trị băm không khớp dù chỉ 1 bit, gói tin lập tức bị hủy bỏ (drop).
+Thay vì chỉ viết một script ngắn gọi hàm mã hóa chuỗi byte rời rạc hoặc chỉ cấu hình file text trên GNS3/Packet Tracer, mục tiêu của đồ án này là tự tay xây dựng từ đầu một nền tảng thực thi và kiểm nghiệm IPSec hoàn chỉnh bằng ngôn ngữ Python 3.12 mang tên **SecTunnel v1.1**.
 
-#### 3. Tính xác thực nguồn gốc dữ liệu (Data Origin Authentication)
-- Xác nhận danh tính của bên gửi gói tin thực sự là thực thể hợp pháp đã được thiết lập thỏa thuận bảo mật trước đó.
-- Ngăn chặn triệt để tấn công giả mạo địa chỉ IP (IP Spoofing) và tấn công MitM.
-- Các cơ chế xác thực bao gồm:
-  - **Pre-Shared Key (PSK)**: Khóa bí mật cấu hình tĩnh được chia sẻ giữa hai đầu hầm.
-  - **RSA / ECDSA Digital Signatures**: Ký số bằng chứng chỉ số công cộng X.509 do hệ thống PKI (Public Key Infrastructure) cấp phát.
+Hệ thống được đặt ra năm yêu cầu kỹ thuật cụ thể phải đạt được và kiểm chứng bằng test tự động:
 
-#### 4. Dịch vụ chống phát lại (Anti-Replay Protection)
-- Mỗi gói tin IPSec được gán một trường số thứ tự tuần tự không lặp lại (**Sequence Number**) tăng dần từ 1.
-- Bên nhận duy trì một cơ chế **Cửa sổ trượt (Sliding Window)** (thường có kích thước 32, 64 hoặc 1024 gói tin).
-- Bất kỳ gói tin nào có Sequence Number nằm ngoài cửa sổ hoặc đã xuất hiện trước đó sẽ bị coi là gói tin bị phát lại trái phép và bị hủy ngay lập tức mà không cần xử lý thêm.
-
----
-*Kết luận Chương 1*: Nhờ hoạt động tại Layer 3 và cung cấp đầy đủ các dịch vụ bảo mật toàn diện trên mọi loại lưu lượng mạng, IPSec trở thành tiêu chuẩn vàng nền tảng cho các mạng riêng ảo (VPN), bảo vệ các kết nối liên chi nhánh và kết nối đám mây trên toàn cầu.
+1. **Thực thi toán học mật mã thật 100% (No Mocked Crypto):** Ở mặt phẳng điều khiển (Control Plane), quá trình trao đổi khóa IKEv2 (RFC 7296) phải thực sự sinh số ngẫu nhiên mật mã từ `os.urandom`, tính lũy thừa modulo $g^a \bmod p$ trên trường nguyên tố 2048-bit chuẩn RFC 3526 (Group 14) và phép nhân điểm trên đường cong Elliptic P-256/P-384 chuẩn RFC 5903 (Group 19/20), dẫn xuất đúng hạt giống `SKEYSEED` và mở rộng đệ quy `prf+` ra đủ 7 khóa con 256-bit. Ở mặt phẳng dữ liệu (Data Plane), việc mã hóa và xác thực gói ESP/AH phải gọi trực tiếp C-backend OpenSSL thông qua nhánh `cryptography.hazmat` (`AESGCM`, `ChaCha20Poly1305`, `Cipher(algorithms.AES, modes.CBC)`) và thư viện `hmac`/`hashlib`.
+2. **Đóng gói đúng định dạng nhị phân trên đường dây (Wire-format Compliance):** Từng gói tin IPv4, ICMP, UDP NAT-T (cổng 4500), ESP (Protocol 50), AH (Protocol 51) và IKEv2 (Header 28 bytes + chuỗi Generic Payload Headers) đều phải được đóng gói bằng `struct.pack` theo đúng thứ tự byte mạng (Big-Endian `!`). Kết quả xuất ra file nhị phân `.pcap` (magic number `0xa1b2c3d4`) phải mở và đọc được từng trường trên phần mềm Wireshark thật mà không báo lỗi `Malformed Packet`.
+3. **Chứng minh nguyên tắc "Interesting Traffic" của bảng SPD (RFC 4301 mục 4.4.1):** IPSec bảo vệ được mọi giao thức chạy trên nền IP, nhưng chỉ khi gói tin đó khớp với bộ chọn lưu lượng (Traffic Selectors) có hành động `PROTECT` trong bảng SPD. Lưu lượng không khớp (ví dụ gói truy vấn DNS từ máy trạm LAN A ra máy chủ `8.8.8.8`) bắt buộc phải đi theo nhánh `BYPASS` ở dạng cleartext với `0 bytes` overhead, và lưu lượng nằm trong danh sách cấm phải bị hủy ngay tại biên bởi nhánh `DISCARD`.
+4. **Kiến trúc phần mềm 5 tầng có khả năng chịu lỗi và tự đối soát (Fault-Tolerant Reconciler):** Tách biệt hệ thống thành 5 tầng rõ ràng (`infra/`, `backend/`, `pipeline/daemons/`, `pipeline/crypto_core/`, `web_demo/`). Trạng thái của mỗi đường hầm không gộp vào một biến đơn lẻ mà tách thành 3 cột độc lập trong cơ sở dữ liệu (`ike_status`, `child_sa_status`, `audit_status`), đi kèm tiến trình `RekeyAndDPDReconciler` tự động xoay khóa Child SA mới trước khi hủy SA cũ (Make-before-Break Rekey) để không làm rớt bất kỳ gói tin nào đang bay trên đường truyền.
+5. **Đo đạc thực nghiệm định lượng qua 3 bài test E1, E2, E3:** Mọi nhận định về tốc độ giữa `AES-256-GCM`, `ChaCha20-Poly1305` và `AES-256-CBC + HMAC-SHA256`, độ tăng kích thước gói (byte overhead), khả năng chịu tải luồng 5.000 gói liên tục (Burst throughput) hay khả năng chống 7 kịch bản tấn công (Replay, Bit-Flipping, Window Poisoning, Gateway Spoofing, IKEv2 Half-Open DoS Flood, PMTU Blackhole, IKEv1 Aggressive Mode PSK Crack) đều phải có script chạy tự động và ghi kết quả đo thực tế ra file JSON.

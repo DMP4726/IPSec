@@ -11,7 +11,7 @@
         "tunnel_id": "tunnel-stuck-init",
         "case": "STUCK_INIT_DONE_RECOVERY",
         "action": "COMPLETED_IKE_AUTH_AND_ACTIVATED_CHILD_SA",
-        "new_spi_out": "0x750491A7"
+        "new_spi_out": "0xD1F49BF1"
       },
       {
         "tunnel_id": "tunnel-dead-peer",

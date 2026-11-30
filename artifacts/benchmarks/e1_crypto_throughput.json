@@ -1,7 +1,7 @@
 {
   "experiment": "E1_CRYPTO_THROUGHPUT_AND_OVERHEAD",
   "burst_5000_delivered": 5000,
-  "burst_pps": 39832.0,
+  "burst_pps": 34121.0,
   "overhead_comparison_bytes": {
     "esp_transport_aes_gcm": 36,
     "esp_tunnel_aes_gcm": 56,
@@ -12,115 +12,115 @@
   "benchmark_matrix": {
     "aes-256-cbc-sha256": {
       "64": {
-        "throughput_mb_s": 3.54,
-        "throughput_gbps": 0.03,
-        "latency_us": 17.25,
+        "throughput_mb_s": 3.73,
+        "throughput_gbps": 0.031,
+        "latency_us": 16.35,
         "overhead_bytes": 76
       },
       "128": {
-        "throughput_mb_s": 7.93,
-        "throughput_gbps": 0.067,
-        "latency_us": 15.39,
+        "throughput_mb_s": 6.69,
+        "throughput_gbps": 0.056,
+        "latency_us": 18.24,
         "overhead_bytes": 76
       },
       "512": {
-        "throughput_mb_s": 25.26,
-        "throughput_gbps": 0.212,
-        "latency_us": 19.33,
+        "throughput_mb_s": 11.67,
+        "throughput_gbps": 0.098,
+        "latency_us": 41.84,
         "overhead_bytes": 76
       },
       "1024": {
-        "throughput_mb_s": 44.19,
-        "throughput_gbps": 0.371,
-        "latency_us": 22.1,
+        "throughput_mb_s": 24.98,
+        "throughput_gbps": 0.21,
+        "latency_us": 39.1,
         "overhead_bytes": 76
       },
       "1420": {
-        "throughput_mb_s": 35.58,
-        "throughput_gbps": 0.299,
-        "latency_us": 38.06,
+        "throughput_mb_s": 38.97,
+        "throughput_gbps": 0.327,
+        "latency_us": 34.75,
         "overhead_bytes": 64
       },
       "9000": {
-        "throughput_mb_s": 116.03,
-        "throughput_gbps": 0.973,
-        "latency_us": 73.97,
+        "throughput_mb_s": 95.2,
+        "throughput_gbps": 0.799,
+        "latency_us": 90.16,
         "overhead_bytes": 68
       }
     },
     "aes-256-gcm": {
       "64": {
-        "throughput_mb_s": 2.32,
-        "throughput_gbps": 0.019,
-        "latency_us": 26.34,
+        "throughput_mb_s": 6.54,
+        "throughput_gbps": 0.055,
+        "latency_us": 9.33,
         "overhead_bytes": 56
       },
       "128": {
-        "throughput_mb_s": 3.09,
-        "throughput_gbps": 0.026,
-        "latency_us": 39.45,
+        "throughput_mb_s": 16.43,
+        "throughput_gbps": 0.138,
+        "latency_us": 7.43,
         "overhead_bytes": 56
       },
       "512": {
-        "throughput_mb_s": 24.83,
-        "throughput_gbps": 0.208,
-        "latency_us": 19.67,
+        "throughput_mb_s": 57.63,
+        "throughput_gbps": 0.483,
+        "latency_us": 8.47,
         "overhead_bytes": 56
       },
       "1024": {
-        "throughput_mb_s": 38.12,
-        "throughput_gbps": 0.32,
-        "latency_us": 25.62,
+        "throughput_mb_s": 109.78,
+        "throughput_gbps": 0.921,
+        "latency_us": 8.9,
         "overhead_bytes": 56
       },
       "1420": {
-        "throughput_mb_s": 59.65,
-        "throughput_gbps": 0.5,
-        "latency_us": 22.7,
+        "throughput_mb_s": 78.65,
+        "throughput_gbps": 0.66,
+        "latency_us": 17.22,
         "overhead_bytes": 56
       },
       "9000": {
-        "throughput_mb_s": 544.67,
-        "throughput_gbps": 4.569,
-        "latency_us": 15.76,
+        "throughput_mb_s": 656.84,
+        "throughput_gbps": 5.51,
+        "latency_us": 13.07,
         "overhead_bytes": 56
       }
     },
     "chacha20-poly1305": {
       "64": {
-        "throughput_mb_s": 6.91,
-        "throughput_gbps": 0.058,
-        "latency_us": 8.83,
+        "throughput_mb_s": 6.49,
+        "throughput_gbps": 0.054,
+        "latency_us": 9.41,
         "overhead_bytes": 56
       },
       "128": {
-        "throughput_mb_s": 15.78,
-        "throughput_gbps": 0.132,
-        "latency_us": 7.74,
+        "throughput_mb_s": 10.94,
+        "throughput_gbps": 0.092,
+        "latency_us": 11.16,
         "overhead_bytes": 56
       },
       "512": {
-        "throughput_mb_s": 58.62,
-        "throughput_gbps": 0.492,
-        "latency_us": 8.33,
+        "throughput_mb_s": 24.02,
+        "throughput_gbps": 0.202,
+        "latency_us": 20.32,
         "overhead_bytes": 56
       },
       "1024": {
-        "throughput_mb_s": 110.13,
-        "throughput_gbps": 0.924,
-        "latency_us": 8.87,
+        "throughput_mb_s": 45.97,
+        "throughput_gbps": 0.386,
+        "latency_us": 21.24,
         "overhead_bytes": 56
       },
       "1420": {
-        "throughput_mb_s": 146.76,
-        "throughput_gbps": 1.231,
-        "latency_us": 9.23,
+        "throughput_mb_s": 57.14,
+        "throughput_gbps": 0.479,
+        "latency_us": 23.7,
         "overhead_bytes": 56
       },
       "9000": {
-        "throughput_mb_s": 550.77,
-        "throughput_gbps": 4.62,
-        "latency_us": 15.58,
+        "throughput_mb_s": 234.65,
+        "throughput_gbps": 1.968,
+        "latency_us": 36.58,
         "overhead_bytes": 56
       }
     }
