@@ -1881,6 +1881,108 @@
         }
       }
     },
+    "/api/tunnels/{tunnel_id}/audit-scenario/{scenario_id}": {
+      "post": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Thực thi trực tiếp 1 trong 7 kịch bản tấn công & phòng thủ E3 (E3-01 .. E3-07) và ghi nhật ký kiểm toán",
+        "operationId": "run_single_audit_scenario_api_tunnels__tunnel_id__audit_scenario__scenario_id__post",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Run Single Audit Scenario Api Tunnels  Tunnel Id  Audit Scenario  Scenario Id  Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tunnels/{tunnel_id}/pcap/download": {
       "get": {
         "tags": [

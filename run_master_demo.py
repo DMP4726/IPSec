@@ -129,12 +129,9 @@ def run_step_4_5_6_7_experiments() -> None:
 
 
 def open_visual_dashboards() -> None:
-    dash = os.path.join(ROOT_DIR, "ThuMuc_DuAn_IPSec", "Demo_IPSec_ICMP", "web_dashboard.html")
-    pcap_view = os.path.join(ROOT_DIR, "ThuMuc_DuAn_IPSec", "Demo_IPSec_ICMP", "soi_goi_tin.html")
-    for path in (dash, pcap_view):
-        if os.path.exists(path):
-            print(f"  [*] Đang mở giao diện trực quan trên trình duyệt: {path}")
-            webbrowser.open(f"file://{os.path.abspath(path)}")
+    print("  [*] Đang mở Giao diện Web Demo 7 Học phần & Slide Bảo vệ UET trên trình duyệt:")
+    webbrowser.open("http://127.0.0.1:8000/")
+    webbrowser.open("http://127.0.0.1:8000/slides")
 
 
 def interactive_menu() -> None:
@@ -142,10 +139,10 @@ def interactive_menu() -> None:
         print_header()
         print("CHỌN CHẾ ĐỘ CHẠY DEMO & THỰC NGHIỆM:")
         print("  [1] Chạy TỰ ĐỘNG TOÀN BỘ 7 Pha (Infra Synth + IKEv2/PKI + Data Plane + E1 + E2 + E3 + 38 E2E Checks)")
-        print("  [2] Mở Giao diện Web Dashboard Tương tác & Trình Soi Gói Tin Wireshark Web (Trình duyệt)")
-        print("  [3] Khởi động Backend Control Plane FastAPI Server tại http://localhost:8000/api/docs")
-        print("  [4] Chạy Bộ 32 Unit Tests với Pytest (Backend + Crypto Core + Daemons + Infra)")
-        print("  [5] Chạy Demo CLI Tương tác Gói tin ICMP & Tấn công (ThuMuc_DuAn_IPSec/Demo_IPSec_ICMP/run_demo.py)")
+        print("  [2] Mở Giao diện Web Demo 7 Học phần & Slide Bảo vệ UET trên trình duyệt (http://127.0.0.1:8000/)")
+        print("  [3] Khởi động Backend Control Plane FastAPI Server tại http://127.0.0.1:8000/api/docs")
+        print("  [4] Chạy Bộ 34 Unit Tests với Pytest (Backend + Crypto Core + Daemons + Infra)")
+        print("  [5] Xuất lại Báo cáo Word (.docx) & Slide PowerPoint (.pptx) vào ThuMuc_DuAn_IPSec/")
         print("  [0] Thoát")
         choice = input("\nNhập lựa chọn của bạn [0-5]: ").strip()
 
@@ -165,8 +162,8 @@ def interactive_menu() -> None:
             subprocess.run([sys.executable, "-m", "pytest", "-v"], cwd=ROOT_DIR)
             input("\nNhấn Enter để quay lại Menu...")
         elif choice == "5":
-            demo_script = os.path.join(ROOT_DIR, "ThuMuc_DuAn_IPSec", "Demo_IPSec_ICMP", "run_demo.py")
-            subprocess.run([sys.executable, demo_script, "--auto"], cwd=os.path.dirname(demo_script))
+            subprocess.run([sys.executable, os.path.join(ROOT_DIR, "scripts", "build_report_docx.py")], cwd=ROOT_DIR)
+            subprocess.run([sys.executable, os.path.join(ROOT_DIR, "scripts", "generate_uet_slides_pptx.py")], cwd=ROOT_DIR)
             input("\nNhấn Enter để quay lại Menu...")
         elif choice == "0":
             print("\n[OK] Cảm ơn bạn đã sử dụng nền tảng SecTunnel IPSec!")

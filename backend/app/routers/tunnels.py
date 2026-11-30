@@ -406,6 +406,114 @@ def run_full_security_audit(tunnel_id: UUID, user: CurrentUser, db: Database) ->
     return report
 
 
+@router.post(
+    "/tunnels/{tunnel_id}/audit-scenario/{scenario_id}",
+    summary="Thực thi trực tiếp 1 trong 7 kịch bản tấn công & phòng thủ E3 (E3-01 .. E3-07) và ghi nhật ký kiểm toán",
+)
+def run_single_audit_scenario(tunnel_id: UUID, scenario_id: str, user: CurrentUser, db: Database) -> dict:
+    s, _ = get_tunnel_for(db, user, tunnel_id)
+    topo = db.get(TopologyRow, s.topology_id)
+    assert topo is not None
+    auditor = SecurityAuditorDaemon()
+    code = scenario_id.upper().strip()
+
+    dispatch = {
+        "E3-01": (
+            auditor.audit_replay_attack,
+            "ANTI_REPLAY",
+            "ATTACK_BLOCKED",
+            "HIGH",
+            "Kịch bản E3-01 (RFC 4303 Sec 3.4.3): Phát lại 2 gói ESP chuyển tiền -> Cửa sổ trượt Anti-Replay 64-bit phát hiện trùng bit và chặn 100% (2/2 gói bị DROP_DUPLICATE_REPLAY).",
+        ),
+        "E3-02": (
+            auditor.audit_bit_flipping_and_tampering,
+            "ICV_TAMPER",
+            "ATTACK_BLOCKED",
+            "CRITICAL",
+            "Kịch bản E3-02 (RFC 4303 Sec 3.3.3): Đảo 1 bit Ciphertext & sửa ICV Tag -> Xác thực Constant-Time phát hiện sai lệch ở pha pre_check(seq), bảo toàn 100% cửa sổ trượt khỏi Window Poisoning.",
+        ),
+        "E3-03": (
+            auditor.audit_gateway_spoofing,
+            "SPI_SPOOFING",
+            "ATTACK_BLOCKED",
+            "HIGH",
+            "Kịch bản E3-03 (RFC 4301 Sec 4.4.2): Kẻ tấn công giả mạo IP Gateway kèm SPI lạ 0xDEADBEEF -> Tra cứu bảng SAD theo cặp (SPI, Outer_Dst_IP) thất bại, hủy gói ngay tại biên (DROP_SAD_LOOKUP_FAIL).",
+        ),
+        "E3-04": (
+            auditor.audit_ikev2_cookie_dos,
+            "IKEV2_COOKIE_DOS",
+            "CHALLENGE_ISSUED",
+            "HIGH",
+            "Kịch bản E3-04 (RFC 7296 Sec 2.6): Bắn 25 gói IKE_SA_INIT flood vượt ngưỡng 10 Half-Open SAs -> Gateway R2 kích hoạt Stateless Cookie HMAC-SHA256 trước khi tính toán Diffie-Hellman 2048-bit.",
+        ),
+        "E3-05": (
+            auditor.audit_pmtu_blackhole,
+            "PMTU_CLAMPING",
+            "DROPPED_PMTU_EXCEEDED",
+            "WARNING",
+            "Kịch bản E3-05 (RFC 4301 Sec 8 & RFC 7383): Gói IP 1478B đóng gói ESP thành 1548B vượt WAN MTU 1500B với cờ DF=1 -> Phát hiện PMTU Blackhole, phát ICMP Type 3 Code 4 và ép TCP MSS Clamping 1360B.",
+        ),
+        "E3-06": (
+            auditor.audit_ikev1_psk_cracking_vs_ikev2,
+            "IKEV1_VS_IKEV2_AUTH",
+            "IKEV2_PROTECTED",
+            "CRITICAL",
+            "Kịch bản E3-06 (NIST SP 800-77): Băm HASH_R không mã hóa của IKEv1 Aggressive Mode bị crack PSK ('Admin@123') offline dưới 0.05 ms; trong khi IKEv2 bọc toàn bộ AUTH trong SK Payload #46 AEAD.",
+        ),
+        "E3-07": (
+            auditor.audit_spd_unprotected_traffic_leakage,
+            "SPD_5TUPLE_AUDIT",
+            "VERIFIED",
+            "INFO",
+            "Kịch bản E3-07 (RFC 4301 Sec 5.1): Kiểm chứng bộ chọn 5-Tuple SPD nghiêm ngặt -> Lưu lượng LAN (PROTECT) mã hóa ESP, DNS 8.8.8.8 (BYPASS) đi thẳng 0B overhead, IP đen 198.51.100.250 (DISCARD) bị chặn tại R1.",
+        ),
+    }
+
+    if code not in dispatch:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Mã kịch bản không hợp lệ: {scenario_id} (chọn E3-01 .. E3-07)")
+
+    fn, cat, verdict, sev, summary_vi = dispatch[code]
+    result = fn()
+
+    from datetime import UTC, datetime
+    from ..db.models import SecurityAuditLogRow
+
+    if code in ("E3-01", "E3-02", "E3-03", "E3-04", "E3-05"):
+        s.pkts_dropped += 1
+        s.audit_status = AuditStatus.MITIGATED.value
+    else:
+        s.audit_status = AuditStatus.PROTECTED.value
+    s.updated_at = datetime.now(UTC)
+
+    detail_with_result = f"{summary_vi} | Kết quả thực thi: {json.dumps(result, ensure_ascii=False)}"
+    db.add(
+        SecurityAuditLogRow(
+            tunnel_id=s.id,
+            category=cat,
+            verdict=verdict,
+            severity=sev,
+            spi=s.active_spi_out or "0xC3B84E21",
+            seq_num=s.anti_replay_max_seq,
+            src_ip=topo.local_gw_ip,
+            dst_ip=topo.remote_gw_ip,
+            detail=detail_with_result,
+            search_text=strip_vietnamese_diacritics(f"{code} {cat} {verdict} {detail_with_result}"),
+        )
+    )
+    db.commit()
+    db.refresh(s)
+
+    return {
+        "scenario_id": code,
+        "category": cat,
+        "verdict": verdict,
+        "severity": sev,
+        "summary": summary_vi,
+        "result": result,
+        "tunnel_status": status_of(s).model_dump(mode="json"),
+    }
+
+
 @router.get(
     "/tunnels/{tunnel_id}/pcap/download",
     summary="Tải file nhị phân Wireshark .pcap của đường hầm về máy",

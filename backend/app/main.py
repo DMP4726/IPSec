@@ -63,12 +63,29 @@ def healthz() -> dict:
     return {"ok": True, "service": "sectunnel-ipsec-api", "version": "1.1.0"}
 
 
+NO_CACHE_HEADERS = {
+    "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+    "Pragma": "no-cache",
+    "Expires": "0",
+}
+
+
 @app.get("/", include_in_schema=False)
 @app.get("/demo", include_in_schema=False)
 def serve_web_demo():
     root_dir = pathlib.Path(__file__).resolve().parent.parent.parent
     demo_html = root_dir / "web_demo" / "index.html"
     if demo_html.exists():
-        return FileResponse(str(demo_html), media_type="text/html; charset=utf-8")
+        return FileResponse(str(demo_html), media_type="text/html; charset=utf-8", headers=NO_CACHE_HEADERS)
     return HTMLResponse("<h1>SecTunnel IPSec Web Demo đang khởi tạo...</h1>")
+
+
+@app.get("/slides", include_in_schema=False)
+def serve_uet_slides():
+    root_dir = pathlib.Path(__file__).resolve().parent.parent.parent
+    slides_html = root_dir / "web_demo" / "slides_uet.html"
+    if slides_html.exists():
+        return FileResponse(str(slides_html), media_type="text/html; charset=utf-8", headers=NO_CACHE_HEADERS)
+    return HTMLResponse("<h1>Slide bảo vệ UET đang khởi tạo...</h1>")
+
 

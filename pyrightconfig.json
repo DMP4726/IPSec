@@ -1,0 +1,19 @@
+{
+  "include": [
+    "backend",
+    "pipeline",
+    "infra",
+    "scripts",
+    "start_web_demo.py",
+    "run_master_demo.py"
+  ],
+  "extraPaths": [
+    ".",
+    "backend",
+    "infra"
+  ],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "basic"
+}

@@ -1,0 +1,49 @@
+﻿.venv\Scripts\python.exe : C:\Users\MSI\Desktop\IPSec\.venv\Lib\site-packages\fastapi\testclient.py:1: 
+StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+At line:1 char:503
++ ... erbose.txt; .venv\Scripts\python.exe scripts/e2e_dev.py all 2>&1 | Ou ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\MSI\De...ttpx2` instead.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  from starlette.testclient import TestClient as TestClient  # noqa
+PASS 01. healthz 200  [200]
+PASS 02. openapi.json 200 & hợp đồng đầy đủ
+PASS 03. không token -> 401  [401]
+PASS 04. header debug bị bỏ qua khi DEBUG_AUTH=0 -> 401  [401]
+PASS 05. token giả mạo chữ ký -> 401  [401]
+PASS 06. sinh viên tạo topology -> 403  [403]
+PASS 07. giảng viên tạo topology VPN 201 kèm join_code
+PASS 08. sinh viên tham gia bằng join_code 200  [200]
+PASS 09. sinh viên thấy topology vừa tham gia
+PASS 10. sinh viên không thấy join_code (join_code=None)
+PASS 11. người ngoài truy cập danh sách đường hầm -> 404  [404]
+PASS 12. người ngoài truy cập bảng SPD -> 404  [404]
+PASS 13. khởi tạo mặc định có luật PROTECT và BYPASS trong SPD
+PASS 14. sinh viên thêm luật SPD -> 403  [403]
+PASS 15. giảng viên thêm luật SPD DISCARD 201
+PASS 16. bảng SPD tự động sắp xếp theo thứ tự ưu tiên (priority tăng dần)
+PASS 17. tạo đường hầm & tự động bắt tay IKEv2 4 gói 201  [201]
+PASS 18. 3 cột trạng thái đạt ESTABLISHED / ACTIVE / CLEAN
+PASS 19. sinh cặp SPI 32-bit hợp lệ & peer_online=True
+PASS 20. sinh viên đọc khóa mật mã SKEYSEED/SK_ei -> 403  [403]
+PASS 21. giảng viên đọc đủ 7 nhánh khóa IKEv2 (SKEYSEED, SK_d, SK_ai, SK_ar, SK_ei, SK_er, SK_pi, SK_pr)
+PASS 22. người ngoài xem chi tiết đường hầm -> 404  [404]
+PASS 23. gói ICMP khớp SPD PROTECT -> đóng gói & giải mã ESP AES-256-GCM thành công
+PASS 24. nội dung nhạy cảm bị ẩn hoàn toàn trên đường truyền WAN (Ciphertext != Cleartext)
+PASS 25. gói DNS tới 8.8.8.8 khớp SPD BYPASS -> đi thẳng dạng văn bản rõ (Overhead = 0)
+PASS 26. gói tới IP đen khớp SPD DISCARD -> bị hủy ngay tại Gateway R1
+PASS 27. cửa sổ trượt Anti-Replay 64-bit cập nhật max_seq=1 & bitmap
+PASS 28. chặn đứng 100% tấn công phát lại (Replay Attack)
+PASS 29. chặn đứng 100% tấn công sửa đổi Ciphertext (ICV/GCM Tag Mismatch)
+PASS 30. chặn đứng 100% tấn công giả mạo SPI (SAD Lookup Mismatch)
+PASS 31. cột audit_status tự động chuyển sang MITIGATED & pkts_dropped=3
+PASS 32. xuất file Wireshark .pcap chuẩn nhị phân & bóc tách đủ 4 tầng giao thức
+PASS 33. biên dịch cấu hình Multi-Vendor đủ 5 hãng thiết bị
+PASS 34. tìm kiếm tiếng Việt không dấu ('chan dung' khớp 'chặn đứng')
+PASS 35. Ask the Security Advisor trả lời đúng kèm trích dẫn citations
+PASS 36. xoay khóa Make-before-Break Rekey sinh SPI mới & tăng rekey_count=1
+PASS 37. đóng đường hầm chuyển DOWN/EXPIRED & thu hồi khóa (lấy lại khóa -> 409)
+PASS 38. tổng hợp (Synth) trọn vẹn 5 Stack Hạ tầng IaC (Topology, CryptoPKI, PolicySPD, GatewayDaemon, Observability)
+
+38/38 PASS

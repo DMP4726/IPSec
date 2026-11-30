@@ -14,13 +14,17 @@ ENV/
 .coverage
 htmlcov/
 
-# Local runtime state & secrets
+# Local runtime state, Office lock files & secrets
 .env
 .env.local
 scripts/.e2e-state.json
 *.pem
 *.key
+sectunnel_dev.db
 backend/sectunnel_dev.db
+~$*.docx
+~$*.pptx
+~$*.xlsx
 
 # Node / Frontend
 node_modules/

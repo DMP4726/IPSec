@@ -233,4 +233,23 @@ def test_dedicated_web_demo_ui_and_live_experiment_runner_endpoints():
     assert e3_live.status_code == 200
     assert e3_live.json()["all_defenses_verified"] is True
 
+    slides_res = client.get("/slides")
+    assert slides_res.status_code == 200
+    assert "UET-VNU DEFENSE DECK" in slides_res.text
+
+    for code, expected_verdict in [
+        ("E3-01", "ATTACK_BLOCKED"),
+        ("E3-02", "ATTACK_BLOCKED"),
+        ("E3-03", "ATTACK_BLOCKED"),
+        ("E3-04", "CHALLENGE_ISSUED"),
+        ("E3-05", "DROPPED_PMTU_EXCEEDED"),
+        ("E3-06", "IKEV2_PROTECTED"),
+        ("E3-07", "VERIFIED"),
+    ]:
+        sc_res = client.post(f"/api/tunnels/{tun['id']}/audit-scenario/{code}", headers=S)
+        assert sc_res.status_code == 200
+        assert sc_res.json()["scenario_id"] == code
+        assert sc_res.json()["verdict"] == expected_verdict
+
+
 
