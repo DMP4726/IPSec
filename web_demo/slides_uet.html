@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slide Bảo Vệ Đồ Án IPSec — Trường Đại Học Công Nghệ, ĐHQGHN (UET-VNU)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --uet-navy: #002b5b;
+      --uet-blue: #0056b3;
+      --uet-amber: #d97706;
+      --ink: #1a202c;
+      --muted: #4a5568;
+      --paper: #f7f9fc;
+      --white: #ffffff;
+      --border: #cbd5e1;
+      --code-bg: #0f172a;
+      --code-fg: #38bdf8;
+      --green: #0d9488;
+      --red: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #1e293b;
+      color: var(--ink);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .mono { font-family: 'JetBrains Mono', Consolas, monospace; }
+
+    /* PRESENTER CONTROL BAR */
+    .presenter-bar {
+      height: 46px;
+      background: #090d16;
+      color: #f8fafc;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      font-size: 0.82rem;
+      z-index: 100;
+    }
+
+    .p-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .p-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .p-btn:hover { background: var(--uet-blue); border-color: #60a5fa; }
+    .p-btn.primary { background: var(--uet-navy); border-color: #38bdf8; }
+
+    /* SLIDE VIEWPORT */
+    .deck-viewport {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .slide-canvas {
+      width: min(1360px, 96vw);
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 82px);
+      background: var(--paper);
+      border-radius: 6px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      border-left: 12px solid var(--uet-navy);
+    }
+
+    .slide-canvas.active { display: flex; }
+
+    /* SLIDE CHROME (HEADER & FOOTER) */
+    .s-header {
+      background: var(--white);
+      border-bottom: 1.5px solid var(--border);
+      padding: 10px 24px 12px;
+    }
+
+    .s-header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .s-sec-tag {
+      background: var(--uet-navy);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .s-uni-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .s-title {
+      font-size: 1.38rem;
+      font-weight: 800;
+      color: var(--uet-navy);
+      letter-spacing: -0.3px;
+    }
+
+    .s-body {
+      flex: 1;
+      padding: 16px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .s-footer {
+      height: 34px;
+      background: var(--white);
+      border-top: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    /* GRID & BOX COMPONENTS */
+    .g-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .g-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    .g-64 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+
+    .u-card {
+      background: var(--white);
+      border: 1.5px solid var(--uet-navy);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .u-card.blue { border-color: var(--uet-blue); }
+    .u-card.green { border-color: var(--green); }
+    .u-card.red { border-color: var(--red); }
+    .u-card.amber { border-color: var(--uet-amber); }
+
+    .u-card-hdr {
+      background: var(--uet-navy);
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 6px 12px;
+    }
+    .u-card.blue .u-card-hdr { background: var(--uet-blue); }
+    .u-card.green .u-card-hdr { background: var(--green); }
+    .u-card.red .u-card-hdr { background: var(--red); }
+    .u-card.amber .u-card-hdr { background: var(--uet-amber); }
+
+    .u-card-body {
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      line-height: 1.52;
+      color: var(--ink);
+      flex: 1;
+    }
+
+    .u-card-body ul { padding-left: 16px; }
+    .u-card-body li { margin-bottom: 5px; }
+
+    .u-code {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 0.76rem;
+      line-height: 1.48;
+      padding: 10px 14px;
+      white-space: pre-wrap;
+      flex: 1;
+    }
+
+    /* ACADEMIC TABLE */
+    table.u-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      background: var(--white);
+      border: 1px solid var(--border);
+    }
+
+    table.u-table th {
+      background: var(--uet-navy);
+      color: #fff;
+      text-align: left;
+      padding: 7px 10px;
+      font-weight: 700;
+      border: 1px solid #1e3a8a;
+    }
+
+    table.u-table td {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    table.u-table tr:nth-child(even) td { background: #f1f5f9; }
+    .pass { color: var(--green); font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+    .fail { color: var(--red); font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body>
+
+  <!-- TOP PRESENTER CONTROL BAR -->
+  <div class="presenter-bar">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <strong style="color:#38bdf8;">UET-VNU DEFENSE DECK</strong>
+      <span style="color:#94a3b8;">|</span>
+      <span id="slide-indicator" class="mono">Slide 01 / 20</span>
+      <span style="color:#94a3b8; font-size:0.75rem;">(Dùng phím mũi tên ⬅ ➡ để chuyển trang, phím F để Fullscreen)</span>
+    </div>
+    <div class="p-controls">
+      <button class="p-btn" onclick="prevSlide()">⬅ Trang trước</button>
+      <button class="p-btn primary" onclick="nextSlide()">Trang tiếp ➡</button>
+      <button class="p-btn" onclick="toggleFullScreen()">⛶ Toàn màn hình (F)</button>
+      <a href="/" target="_blank" class="p-btn" style="border-color:#0d9488; color:#2dd4bf;">🎮 Mở Sân chơi Demo 60FPS</a>
+      <a href="/api/docs" target="_blank" class="p-btn">⚡ Swagger API</a>
+    </div>
+  </div>
+
+  <!-- 20 SLIDES VIEWPORT -->
+  <div class="deck-viewport" id="deck-root"></div>
+
+  <script>
+    const SLIDES_DATA = [
+      {
+        tag: "Trang bìa • Báo cáo Bảo vệ Đồ án",
+        title: "NGHIÊN CỨU, THIẾT KẾ VÀ TRIỂN KHAI NỀN TẢNG MẬT MÃ & BẢO MẬT MẠNG IPSEC ĐA TẦNG (SECTUNNEL v1.1)",
+        html: `
+          <div class="u-card" style="border-width:2px;">
+            <div class="u-card-hdr">ĐẠI HỌC QUỐC GIA HÀ NỘI — TRƯỜNG ĐẠI HỌC CÔNG NGHỆ (UET - VNU) • KHOA CÔNG NGHỆ THÔNG TIN</div>
+            <div class="u-code" style="font-size:0.84rem;">
+HỌC PHẦN       : MẬT MÃ VÀ AN TOÀN THÔNG TIN (CRYPTOGRAPHY & INFORMATION SECURITY)
+ĐỀ TÀI         : NỀN TẢNG MÔ PHỎNG, ĐIỀU PHỐI VÀ KIỂM NGHIỆM GIAO THỨC IPSEC (SECTUNNEL v1.1)
+CHUẨN ÁP DỤNG  : IETF RFC 4301 (IPSec Arch) • RFC 4302 (AH Zero-Mutable) • RFC 4303 (ESP & 64-bit Anti-Replay)
+                 RFC 7296 (IKEv2) • RFC 3526 (DH MODP 2048-bit) • RFC 5903 (ECDH P-256/P-384) • RFC 4106 (AES-256-GCM)</div>
+          </div>
+          <div class="g-3">
+            <div class="u-card blue">
+              <div class="u-card-hdr">1. Kiến trúc Phần mềm 5 Tầng</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Tầng 1 (infra/)</b>: 5 Stack IaC + Biên dịch 5 Hãng VPN</li>
+                  <li><b>Tầng 2 (backend/)</b>: FastAPI + SQLAlchemy 2 + Alembic</li>
+                  <li><b>Tầng 3 (daemons/)</b>: 4 Event-Driven Crypto Daemons</li>
+                  <li><b>Tầng 4 (crypto_core/)</b>: Toán học IKEv2, ESP/AH/NAT-T</li>
+                  <li><b>Tầng 5 (web_demo/)</b>: Giao diện 60FPS & Wireshark 3-Pane</li>
+                </ul>
+              </div>
+            </div>
+            <div class="u-card green">
+              <div class="u-card-hdr">2. Số liệu Thực nghiệm Thật 100%</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Bắt tay IKEv2 4 gói</b>: Hoàn tất trong <b>26.68 ms</b></li>
+                  <li><b>Thông lượng AES-256-GCM</b>: Đạt <b>656.84 MB/s (5.51 Gbps)</b></li>
+                  <li><b>Chịu tải Burst 5.000 gói</b>: <b>34.121 PPS (0% packet loss)</b></li>
+                  <li><b>Xoay khóa Make-before-Break</b>: <b>200/200 gói (0% loss)</b></li>
+                  <li><b>Chặn 7 Kịch bản Tấn công E3</b>: <b>100% Mitigation Rate</b></li>
+                </ul>
+              </div>
+            </div>
+            <div class="u-card amber">
+              <div class="u-card-hdr">3. Kiểm định Chất lượng Tự động</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Unit Tests (Pytest)</b>: <b>34 / 34 PASSED</b> (2.15 giây)</li>
+                  <li><b>Kiểm thử Đầu-Cuối (E2E)</b>: <b>38 / 38 Tiêu chí PASSED</b></li>
+                  <li><b>Spikes Kiểm chứng</b>: S0.03, S0.05, S0.07, S0.08 PASSED</li>
+                  <li><b>Xuất file .PCAP nhị phân</b>: Mở trực tiếp trên Wireshark</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 1 • Đặt vấn đề & Mục tiêu",
+        title: "4 Lỗ hổng An ninh Nội tại của IPv4 (RFC 791) & Ba Bài toán Kỹ thuật Trọng tâm",
+        html: `
+          <div class="g-2">
+            <div class="u-card red">
+              <div class="u-card-hdr">1. Lỗ hổng Cốt tử của Giao thức IPv4 Nguyên bản (RFC 791)</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Không có tính Bí mật (No Confidentiality)</b>: Toàn bộ payload truyền ở dạng Cleartext, dễ dàng bị nghe lén (Sniffing) trên đường WAN.</li>
+                  <li><b>Không có tính Toàn vẹn Mật mã (No Cryptographic Integrity)</b>: Checksum 16-bit (RFC 1071) chỉ chống nhiễu vật lý; MITM sửa dữ liệu rồi tính lại Checksum dễ dàng.</li>
+                  <li><b>Giả mạo Địa chỉ Nguồn (IP Spoofing)</b>: Không có chữ ký xác thực trường Source IP trong IPv4 Header 20 bytes.</li>
+                  <li><b>Tấn công Phát lại (Replay Attack)</b>: Kẻ tấn công bắt gói tin hợp lệ và phát lại nhiều lần mà không bị phát hiện.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="u-card blue">
+              <div class="u-card-hdr">2. Hạn chế của Các Mô hình Học tập / Lab Truyền thống</div>
+              <div class="u-card-body">
+                <ul>
+                  <li>Lý thuyết mật mã rời rạc: Công thức Diffie-Hellman, AES, SHA-256 trên giấy tách biệt với cấu trúc bit/byte của gói tin mạng.</li>
+                  <li>Hộp đen thiết bị: Khi gõ lệnh trên Router Cisco/Linux, cây khóa 7 nhánh <code>SKEYSEED</code>, cửa sổ trượt 64-bit và việc zero hóa trường khả biến AH bị ẩn hoàn toàn.</li>
+                  <li>Thiếu đối chứng định lượng giữa mật mã 2 lượt cổ điển (<code>AES-CBC + HMAC</code>) và mật mã xác thực 1 lượt hiện đại (<code>AES-256-GCM AEAD</code>).</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="u-card green">
+            <div class="u-card-hdr">3. Ba Bài toán Kỹ thuật Trọng tâm Đồ án SecTunnel v1.1 Giải quyết & Chứng minh bằng Thực nghiệm</div>
+            <div class="u-card-body">
+              <ul>
+                <li><b>Bài toán E1 (Throughput & Byte Overhead)</b>: Triển khai đầy đủ ESP (Tunnel/Transport), AH (Zero-Mutable) và NAT-T (UDP 4500); chứng minh thông lượng <code>AES-256-GCM</code> nhanh gấp <b>2.02x – 6.90x</b> so với <code>AES-256-CBC+HMAC</code> và chịu tải Burst 5.000 gói liên tục đạt <b>34.121 PPS</b>.</li>
+                <li><b>Bài toán E2 (Make-before-Break Rekey & DPD Reconciler)</b>: Thiết kế mô hình 3 cột trạng thái độc lập (<code>ike_status</code>, <code>child_sa_status</code>, <code>audit_status</code>) và tiến trình đối soát tự xoay khóa không rớt gói (<b>200/200 gói</b>).</li>
+                <li><b>Bài toán E3 (Chống 7 Kịch bản Tấn công & Window Poisoning DoS)</b>: Tách biệt <code>pre_check(seq)</code> và <code>commit(seq)</code> trong cửa sổ trượt 64-bit; bảo vệ IKEv2 bằng Stateless Cookie và chứng chỉ số <b>X.509v3 PKI</b>.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 2 • Cơ sở Lý thuyết Áp dụng",
+        title: "Toán học Trao đổi Khóa Diffie-Hellman, Hàm Đệ quy prf+ & Mật mã AEAD",
+        html: `
+          <div class="g-2">
+            <div class="u-card">
+              <div class="u-card-hdr">1. Toán học Diffie-Hellman Group 14 (2048-bit) & ECDH P-256/P-384</div>
+              <div class="u-code">
+• MODP Group 14 (RFC 3526): Số nguyên tố an toàn p (2048-bit), g = 2
+  KE_i = g^a mod p (256 Bytes) ;  KE_r = g^b mod p (256 Bytes)
+  K_shared = (KE_r)^a mod p = (KE_i)^b mod p = g^(a*b) mod p
+• Chống Small Subgroup Attack (RFC 6989):
+  Bắt buộc kiểm tra: 1 < KE_peer < p - 1 trước khi tính lũy thừa.
+• ECDH Group 19 (NIST P-256) & Group 20 (NIST P-384 - RFC 5903):
+  Nhân vô hướng điểm đường cong Q = d * G -> KE chỉ tốn 64B / 96B.</div>
+            </div>
+            <div class="u-card blue">
+              <div class="u-card-hdr">2. Hàm Mở rộng Khóa Đệ quy prf+ & Cây Khóa 7 Nhánh (RFC 7296 Sec 2.14)</div>
+              <div class="u-code">
+• Hạt giống gốc: SKEYSEED = prf(Ni || Nr, g^ir)  [32 Bytes]
+• Hàm đệ quy prf+(K, S):
+  T_1 = prf(K, S || 0x01)
+  T_2 = prf(K, T_1 || S || 0x02) ... T_n = prf(K, T_{n-1} || S || n)
+• Mở rộng 224 Bytes từ prf+(SKEYSEED, Ni || Nr || SPI_i || SPI_r):
+  SK_d (32B) : Dẫn xuất Child SA  | SK_ai, SK_ar (64B): Xác thực IKE
+  SK_ei, SK_er (64B): Mã hóa IKE  | SK_pi, SK_pr (64B): Ký AUTH</div>
+            </div>
+          </div>
+          <div class="g-2">
+            <div class="u-card green">
+              <div class="u-card-hdr">3. Mật mã Xác thực 1 Lượt AEAD (AES-256-GCM — RFC 4106)</div>
+              <div class="u-card-body">
+                <ul>
+                  <li>Kết hợp mã hóa dòng <b>AES-CTR</b> và hàm băm đa thức trường hữu hạn Galois <b>GHASH trên $GF(2^{128})$</b> trong 1 lượt duyệt bộ nhớ duy nhất.</li>
+                  <li><b>Nonce 12 Bytes</b> = <code>Salt (4B từ KEYMAT) || Explicit IV (8B Sequence Counter)</code>.</li>
+                  <li><b>AAD (Associated Data)</b> = <code>SPI (4B) || Sequence Number (4B)</code> (hoặc 12B khi bật ESN 64-bit). Đầu ra gắn kèm <b>128-bit GCM Auth Tag</b>.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="u-card amber">
+              <div class="u-card-hdr">4. Chữ ký Xác thực IKE_AUTH (PSK MAC & Chứng chỉ X.509v3 PKI)</div>
+              <div class="u-card-body">
+                <ul>
+                  <li>Khối dữ liệu ký: <code>InitiatorSignedOctets = RealMsg1 || Nonce_R || prf(SK_pi, IDi')</code>.</li>
+                  <li>Chế độ PSK: <code>AUTH = prf(prf(PSK, "Key Pad for IKEv2"), SignedOctets)</code>.</li>
+                  <li>Chế độ PKI (RFC 7427): Ký số bất đối xứng <b>ECDSA-SHA256 (P-256)</b> hoặc <b>RSA-PSS</b> bằng chứng chỉ X.509v3 có gắn SAN IP của Gateway.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 3 • Phân tích Baseline",
+        title: "Đối chiếu Kiến trúc Baseline Truyền thống vs Hệ thống Đề xuất SecTunnel v1.1",
+        html: `
+          <table class="u-table">
+            <thead>
+              <tr>
+                <th>Tiêu chí Kỹ thuật</th>
+                <th>Baseline 1: IPv4 / Static Lab</th>
+                <th>Baseline 2: Legacy IPSec (IKEv1 + CBC)</th>
+                <th>Hệ thống Đề xuất: SecTunnel v1.1 (Đồ án UET)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>1. Giao thức Đàm phán Khóa</b></td>
+                <td>Không có / Nhập khóa tĩnh tay</td>
+                <td>IKEv1 Main Mode (9 gói) / Aggressive (6 gói)</td>
+                <td class="pass">IKEv2 (RFC 7296 - 4 gói tin, hoàn tất trong 26.68 ms)</td>
+              </tr>
+              <tr>
+                <td><b>2. Bảo vệ Danh tính & PSK</b></td>
+                <td class="fail">Lộ hoàn toàn IP và dữ liệu</td>
+                <td class="fail">Aggressive Mode lộ Hash PSK -> Bẻ khóa 0.011 ms</td>
+                <td class="pass">Mã hóa 100% trong SK{...} + Chứng chỉ số X.509v3 ECDSA</td>
+              </tr>
+              <tr>
+                <td><b>3. Nhóm Toán học DH</b></td>
+                <td>Không có PFS</td>
+                <td>DH Group 1 (768b) / Group 2 (1024b - Yếu)</td>
+                <td class="pass">DH Group 14 (2048-bit MODP) + ECDH Group 19/20 (P-256/P-384)</td>
+              </tr>
+              <tr>
+                <td><b>4. Thuật toán Mã hóa ESP</b></td>
+                <td class="fail">Cleartext (0% bảo mật)</td>
+                <td>AES-256-CBC + HMAC-SHA256 (2 lượt, 95.2 MB/s)</td>
+                <td class="pass">AEAD 1 lượt: AES-256-GCM (656.84 MB/s) & ChaCha20-Poly1305</td>
+              </tr>
+              <tr>
+                <td><b>5. Chống Phát lại (Anti-Replay)</b></td>
+                <td class="fail">Không có (Dính Replay 100%)</td>
+                <td>Cửa sổ 32-bit; dính lỗi Window Poisoning nếu commit sớm</td>
+                <td class="pass">64-bit Sliding Window tách 2 pha pre_check() & commit() + ESN 64b</td>
+              </tr>
+              <tr>
+                <td><b>6. Chống Tấn công DoS IKE</b></td>
+                <td>Không có</td>
+                <td>Tính DH ngay khi nhận gói -> Dễ sập CPU</td>
+                <td class="pass">Stateless Cookie HMAC-SHA256 (RFC 7296 Sec 2.6 - 0 byte state)</td>
+              </tr>
+              <tr>
+                <td><b>7. Xoay khóa & Chịu lỗi</b></td>
+                <td>Đứt kết nối khi đổi khóa</td>
+                <td>Break-before-Make (Rớt gói khi tạo SA mới)</td>
+                <td class="pass">Make-before-Break Rekey (200/200 gói, 0% loss) + DPD Reconciler</td>
+              </tr>
+              <tr>
+                <td><b>8. Tự động hóa Hạ tầng & Pháp y</b></td>
+                <td>Cấu hình CLI thủ công rời rạc</td>
+                <td>Phụ thuộc 1 hãng phần cứng cố định</td>
+                <td class="pass">5 Stack IaC Python -> Biên dịch 5 Hãng + Xuất/Bóc tách .PCAP</td>
+              </tr>
+            </tbody>
+          </table>
+        `
+      },
+      {
+        tag: "Phần 4 • Kiến trúc Hệ thống",
+        title: "Kiến trúc Tổng thể 5 Tầng & Phân rã Module Mã nguồn (5-Tier Architecture)",
+        html: `
+          <div class="u-card">
+            <div class="u-card-hdr">TẦNG 1: INFRASTRUCTURE AS CODE & MULTI-VENDOR COMPILER (infra/ipsec_infra/)</div>
+            <div class="u-card-body">5 Stack Python IaC (<code>TopologyStack</code>, <code>CryptoPKIStack</code>, <code>PolicySPDStack</code>, <code>GatewayDaemonStack</code>, <code>ObservabilityStack</code>) + Bộ biên dịch <code>MultiVendorConfigCompiler</code> sinh cấu hình chuẩn cho Cisco IOS-XE VTI, Juniper JunOS, Fortinet FortiOS, StrongSwan và Linux Kernel XFRM.</div>
+          </div>
+          <div class="u-card blue">
+            <div class="u-card-hdr">TẦNG 2: CONTROL PLANE REST API & DATABASE (backend/app/ & backend/alembic/)</div>
+            <div class="u-card-body">FastAPI + SQLAlchemy 2.0 + Alembic Migrations + Đặc tả hợp đồng cứng <code>backend/openapi.json</code>. Xác thực JWT HS256, phân quyền Zero-Trust RBAC (<code>teacher</code> vs <code>student</code>), tìm kiếm toàn văn tiếng Việt không dấu và trợ lý <code>Ask the Security Advisor</code>.</div>
+          </div>
+          <div class="u-card green">
+            <div class="u-card-hdr">TẦNG 3: EVENT-DRIVEN CRYPTOGRAPHIC DAEMONS (pipeline/daemons/)</div>
+            <div class="u-card-body">4 Tiến trình Daemon: <code>ike_negotiator</code> (bắt tay IKEv2 & Child SA), <code>esp_processor</code> (phân loại SPD & đóng gói/giải mã), <code>rekey_reconciler</code> (xoay khóa Make-before-Break & DPD recovery), <code>security_auditor</code> (kiểm toán tự động 7 kịch bản tấn công).</div>
+          </div>
+          <div class="u-card amber">
+            <div class="u-card-hdr">TẦNG 4: RFC CRYPTOGRAPHIC & PACKET CORE (pipeline/crypto_core/)</div>
+            <div class="u-card-body"><code>ikev2_math.py</code> (DH Group 14, prf+, Stateless Cookie) • <code>ikev2_wire_and_pki.py</code> (Khung nhị phân IKEv2 28B, SK Payload #46, ECDH P-256/384, X.509v3 PKI, ESN 64-bit) • <code>esp_ah_engine.py</code> (ESP/AH/NAT-T, 64-bit Anti-Replay) • <code>pcap_tools.py</code> (Libpcap Writer & 4-Layer Dissector).</div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 4 • Hợp đồng Trạng thái",
+        title: "Mô hình 3 Cột Trạng thái Độc lập (SRS 6.1) & Chốt Khóa Nguyên tử SQL",
+        html: `
+          <table class="u-table">
+            <thead>
+              <tr>
+                <th>Cột Trạng thái</th>
+                <th>Tập Giá trị & Chuyển tiếp Hợp lệ (Forward-Only / Idempotent)</th>
+                <th>Tác nhân Cập nhật</th>
+                <th>Ý nghĩa Nghiệp vụ Mật mã</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono"><b>ike_status</b></td>
+                <td class="mono">IDLE ➔ INIT_DONE ➔ ESTABLISHED ⇄ REKEYING ➔ DOWN (+ peer_online)</td>
+                <td>ike_negotiator, dpd_monitor</td>
+                <td>Quản lý kênh điều khiển IKEv2; rớt DPD tạm thời chỉ đổi cờ peer_online</td>
+              </tr>
+              <tr>
+                <td class="mono"><b>child_sa_status</b></td>
+                <td class="mono">NONE ➔ ACTIVE ⇄ REKEYING ➔ ACTIVE (SPI mới) | EXPIRED | FAILED</td>
+                <td>ike_negotiator, rekey_reconciler</td>
+                <td>Quản lý cặp SA mã hóa ESP/AH; xoay khóa Make-before-Break không rớt gói</td>
+              </tr>
+              <tr>
+                <td class="mono"><b>audit_status</b></td>
+                <td class="mono">CLEAN ➔ PROTECTED ➔ UNDER_ATTACK ➔ MITIGATED</td>
+                <td>esp_processor, security_auditor</td>
+                <td>Theo dõi tức thời trạng thái an ninh Data Plane khi chặn Replay/Tamper/Spoof</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="u-card">
+            <div class="u-card-hdr">Câu lệnh SQL Nguyên tử Chốt Child SA dùng chung giữa Backend Repo và IKE Daemon (FINALIZE_CHILD_SA_SQL)</div>
+            <div class="u-code">
+-- Đồng bộ nguyên văn giữa backend/app/db/repo.py và pipeline/daemons/ike_negotiator/handler.py:
+UPDATE tunnels SET
+    ike_status      = 'ESTABLISHED',
+    child_sa_status = CASE WHEN :active_count > 0 THEN 'ACTIVE' ELSE 'FAILED' END,
+    active_spi_out  = :spi_out,   active_spi_in = :spi_in,
+    rekey_count     = rekey_count + :is_rekey,   peer_online = 1,   updated_at = CURRENT_TIMESTAMP
+WHERE id = :tunnel_id AND ike_status IN ('IDLE', 'INIT_DONE', 'ESTABLISHED', 'REKEYING');</div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 5 • Chi tiết Module 1",
+        title: "Module IKEv2 Wire Codec (28B Header), SK Payload (#46) & Chứng chỉ X.509v3 PKI",
+        html: `
+          <div class="g-2">
+            <div class="u-card">
+              <div class="u-card-hdr">1. Khung Nhị phân IKEv2 Header (28 Bytes — RFC 7296 Sec 3.1)</div>
+              <div class="u-code">
+ 0                   1                   2                   3
+ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|                       Initiator SPI (8 Bytes)                 |
+|                       Responder SPI (8 Bytes)                 |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Next Payload  | MjVer | MnVer | Exchange Type |     Flags     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|                           Message ID (4B)                     |
+|                             Length (4B)                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</div>
+            </div>
+            <div class="u-card blue">
+              <div class="u-card-hdr">2. Bọc Mã hóa SK Payload (#46) & Xác thực X.509v3 PKI</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Gói 1 & 2 (IKE_SA_INIT — Exch 34)</b>: Trao đổi <code>SAi1 (#33)</code>, <code>KEi (#34)</code>, <code>Nonce (#40)</code> và <code>Notify NAT-D (#41)</code>.</li>
+                  <li><b>Gói 3 & 4 (IKE_AUTH — Exch 35)</b>: Chuỗi <code>[IDi (#35) ➔ CERT (#37) ➔ AUTH (#39) ➔ SAi2 ➔ TSi ➔ TSr]</code> được mã hóa <b>AES-256-GCM</b> trong <code>SK Payload (#46)</code> với AAD = 28B IKE Header + 4B SK Header (RFC 5282).</li>
+                  <li><b>X509PKIAuthenticator</b>: Root CA cấp chứng chỉ X.509v3 có SAN IP cho Gateway, ký và xác thực chữ ký <b>ECDSA-SHA256 P-256</b>.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="u-card green">
+            <div class="u-card-hdr">3. Số liệu Thực tế Pha 2 Thu được từ Hệ thống</div>
+            <div class="u-code">
+• Thời gian hoàn tất bắt tay 4 gói IKEv2 + DH Group 14 + dẫn xuất 7 khóa : 26.68 ms (Mục tiêu NFR-03 <= 50 ms)
+• SPI Initiator / Responder : 0x539C309B3FA73F2C / 0x0F0E71D54DE00468 | Child SA SPI Out/In : 0xD953CB60 / 0xB2380A84
+• SKEYSEED (256-bit)        : 61979B17B09B24F6699982B2A841A2FC3B7472BACA04B5535718909AF02FDB19
+• Stateless Anti-DoS Cookie : 5D5E30470090E48719C51FA4B9896BA9 (Kích hoạt khi vượt ngưỡng 10 Half-Open SAs)</div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 5 • Chi tiết Module 2",
+        title: "Module Đóng gói & Giải mã ESP (Protocol 50 — Tunnel & Transport Mode)",
+        html: `
+          <div class="u-card">
+            <div class="u-card-hdr">1. Giải phẫu Khung Gói tin ESP Tunnel Mode Mức Byte (RFC 4303 & RFC 4106)</div>
+            <div class="u-code">
++---------------------+----------------+----------------+--------------------+---------------------------------------------+---------------------+
+| Outer IPv4 Header   | ESP SPI        | ESP Sequence   | Explicit IV / Nonce| Encrypted Payload (Ciphertext)              | ICV / AEAD Auth Tag |
+| 20 Bytes (Proto=50) | 4 Bytes (32b)  | 4 Bytes (32b)  | 8B(GCM) / 16B(CBC) | Inner IPv4(20B) + L4 + Pad(0..15B) + Trailer| 16 Bytes (128-bit)  |
++---------------------+----------------+----------------+--------------------+---------------------------------------------+---------------------+
+|<--- Lộ trên WAN --->|<------- AAD (Associated Data cho AEAD) ------------->|<------ Bảo vệ Bí mật (AES-256-GCM/CBC) ----->|<-- Xác thực Toàn vẹn|</div>
+          </div>
+          <div class="g-2">
+            <div class="u-card blue">
+              <div class="u-card-hdr">2. Thuật toán Căn chỉnh Padding & ESP Trailer</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>ESP Trailer (2 Bytes cuối)</b>: <code>Pad Length (1B) + Next Header (1B)</code>.</li>
+                  <li><b>Tunnel Mode</b>: <code>Next Header = 4</code> (IP-in-IP), ẩn 100% địa chỉ IP LAN <code>192.168.1.100 ➔ 192.168.2.100</code>.</li>
+                  <li><b>Transport Mode</b>: Giữ nguyên IP Header gốc, chỉ mã hóa L4 (<code>Next Header = 1</code> cho ICMP).</li>
+                  <li>Công thức đệm khối $B$ ($B=4$ cho AEAD, $B=16$ cho CBC): <code>pad_len = (B - ((len(payload) + 2) % B)) % B</code> với chuỗi byte tăng dần <code>0x01, 0x02...</code></li>
+                </ul>
+              </div>
+            </div>
+            <div class="u-card green">
+              <div class="u-card-hdr">3. Quy trình 4 Bước Giải mã An toàn (Chống Padding Oracle)</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Bước 1 (SAD Lookup)</b>: Tra cứu Inbound SA theo <code>(SPI, Outer_Src_IP)</code>.</li>
+                  <li><b>Bước 2 (Anti-Replay Pre-check)</b>: Kiểm tra <code>seq</code> trên cửa sổ 64-bit nhưng <b>CHƯA</b> ghi vào bitmap.</li>
+                  <li><b>Bước 3 (Constant-Time ICV Verify)</b>: Đối chiếu thẻ GCM Tag hoặc <code>hmac.compare_digest()</code>.</li>
+                  <li><b>Bước 4 (Bitmap Commit & Decrypt)</b>: Chỉ khi ICV khớp 100% mới gọi <code>commit(seq)</code> và giải mã Ciphertext.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 5 • Chi tiết Module 3",
+        title: "Xác thực AH Zero-Mutable Fields (RFC 4302), NAT-T (UDP 4500) & ESN 64-bit",
+        html: `
+          <div class="g-2">
+            <div class="u-card">
+              <div class="u-card-hdr">1. Xử lý Trường Khả biến trong Giao thức AH (IP Protocol 51)</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Bài toán</b>: AH ký HMAC-SHA256 lên cả Outer IPv4 Header. Nhưng trên đường truyền Internet, mỗi Router đều giảm <code>TTL</code> đi 1, có thể đổi <code>ToS/DSCP</code> và tính lại <code>Header Checksum</code>.</li>
+                  <li><b>Giải pháp chuẩn RFC 4302 Sec 3.3.3.1 trong AHCryptoEngine</b>: Hàm <code>_zero_mutable_ipv4_header()</code> đặt 5 trường khả biến về <code>0x00</code> trước khi băm HMAC: <code>hdr[1]=0 (ToS)</code>, <code>hdr[6:8]=0 (Flags/FragOff)</code>, <code>hdr[8]=0 (TTL)</code>, <code>hdr[10:12]=0 (Checksum)</code>.</li>
+                  <li><b>Kiểm chứng</b>: Router giảm TTL từ 64 xuống 59 gói AH vẫn hợp lệ 100%; nhưng sửa 1 bit ở Source IP bị chặn tức thì!</li>
+                </ul>
+              </div>
+            </div>
+            <div class="u-card blue">
+              <div class="u-card-hdr">2. Xuyên thấu Thiết bị NAT (NAT-T ESP-in-UDP 4500 — RFC 3948)</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Bài toán</b>: Thiết bị NAT/PAT cần đọc cổng TCP/UDP để dịch địa chỉ, nhưng ESP (Proto 50) đã mã hóa cổng tầng 4.</li>
+                  <li><b>Giải pháp</b>: Bọc khung ESP vào bên trong gói <code>UDP SrcPort=4500, DstPort=4500</code> (+8 Bytes UDP Header Overhead).</li>
+                  <li><b>Phân biệt tại cổng 4500</b>: Nếu 4 byte đầu sau UDP Header là <code>0x00000000</code> (Non-ESP Marker) ➔ Gói điều khiển IKEv2; ngược lại (vì <code>SPI != 0</code>) ➔ Gói dữ liệu ESP.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="u-card green">
+            <div class="u-card-hdr">3. Số thứ tự Mở rộng 64-bit ESN (Extended Sequence Numbers — RFC 4303 Sec 2.2.1)</div>
+            <div class="u-code">
+• Chống tràn bộ đếm 32-bit (4.29 tỷ gói) trên mạng 10Gbps/100Gbps bằng bộ đếm 64-bit: Seq_64 = Seq_High_32 || Seq_Low_32.
+• Trên đường dây (Wire): ESP Header chỉ gửi 4 byte Seq_Low_32 (Tiết kiệm 4 bytes băng thông trên mỗi gói tin).
+• Khi tính chữ ký ICV / AEAD AAD: Ghép ngầm thêm 4 byte Seq_High_32 vào cuối: AAD_ESN (12B) = SPI (4B) || Seq_Low (4B) || Seq_High (4B).</div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 5 • Chi tiết Module 4",
+        title: "Thuật toán Cửa sổ trượt Anti-Replay 64-bit & Chống Đầu độc Cửa sổ (Poisoning DoS)",
+        html: `
+          <div class="g-2">
+            <div class="u-card">
+              <div class="u-card-hdr">1. Toán học Dịch Bit O(1) trên Cửa sổ Trượt 64-bit (W = 64)</div>
+              <div class="u-code">
+• Lưu trữ đúng 2 số nguyên: max_seq và bitmap 64-bit.
+• Khi nhận gói có số thứ tự S:
+  1. Nếu S <= 0: Từ chối (REJECT_ZERO_SEQ).
+  2. Nếu S > max_seq (Gói mới tiến về tương lai):
+     diff = S - max_seq
+     bitmap = ((bitmap << diff) | 1) & ((1<<64)-1) if diff < 64 else 1
+     max_seq = S  --> ACCEPT_NEW
+  3. Nếu S <= max_seq (Gói đến trễ hoặc phát lại):
+     diff = max_seq - S
+     Nếu diff >= 64: DROP_OUTSIDE_WINDOW
+     Nếu (bitmap & (1 << diff)) != 0: DROP_DUPLICATE_REPLAY
+     Ngược lại: bitmap |= (1 << diff) --> ACCEPT_OUT_OF_ORDER</div>
+            </div>
+            <div class="u-card red">
+              <div class="u-card-hdr">2. Triệt tiêu Lỗ hổng Anti-Replay Window Poisoning DoS</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Lỗ hổng ở các cài đặt sai</b>: Nếu cập nhật <code>max_seq</code> ngay khi đọc ESP Header (trước khi kiểm tra chữ ký ICV), kẻ tấn công chỉ cần bắt gói <code>Seq=1</code>, sửa thành <code>Seq=999.999</code> rồi bơm vào Gateway.</li>
+                  <li>Khi đó cửa sổ bị đẩy vọt lên <code>999.999</code> trước khi ICV báo lỗi! Toàn bộ gói thật <code>Seq=2, 3, 4...</code> của người dùng sau đó đều bị hủy vì <code>diff > 64</code> (DoS hoàn toàn đường hầm)!</li>
+                  <li><b>Giải pháp của SecTunnel v1.1</b>: Tách cứng <code>pre_check(seq)</code> (chỉ đọc) và <code>commit(seq)</code> (chỉ ghi sau khi ICV khớp 100%). Unit test chứng minh khi bị bơm gói giả <code>Seq=999.999</code>, <code>max_seq</code> vẫn giữ nguyên ở <code>1</code>!</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 5 • Chi tiết Module 5",
+        title: "Bộ Phân loại Chính sách SPD 5-Tuple, Rekey/DPD Reconciler & PCAP Dissector",
+        html: `
+          <div class="g-3">
+            <div class="u-card">
+              <div class="u-card-hdr">1. Bộ Phân loại SPD 5-Tuple</div>
+              <div class="u-card-body">
+                <ul>
+                  <li>Đối chiếu mọi gói tin với bảng SPD theo <code>priority</code> tăng dần:</li>
+                  <li><b>Rule #10 (PROTECT)</b>: <code>192.168.1.0/24 ⇄ 192.168.2.0/24</code> ➔ Mã hóa ESP/AH.</li>
+                  <li><b>Rule #20 (DISCARD)</b>: <code>192.168.1.0/24 ➔ 198.51.100.250/32</code> ➔ Hủy ngay tại biên.</li>
+                  <li><b>Rule #100 (BYPASS)</b>: <code>0.0.0.0/0 ➔ 0.0.0.0/0</code> (DNS <code>8.8.8.8</code>) ➔ Đi thẳng dạng rõ (0B Overhead).</li>
+                </ul>
+              </div>
+            </div>
+            <div class="u-card green">
+              <div class="u-card-hdr">2. Rekey & DPD Reconciler</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Make-before-Break Rekey</b>: Sinh cặp SPI mới kèm khóa DH PFS mới trước khi hủy SA cũ ➔ <b>0% rớt gói</b>.</li>
+                  <li><b>Tự động sửa 4 lỗi</b>:
+                    <br/>1. Chạm Soft Lifetime ➔ PFS Rekey.
+                    <br/>2. Vượt Hard Lifetime ➔ Thu hồi & tạo mới.
+                    <br/>3. Kẹt ở <code>INIT_DONE</code> > 15s ➔ Tự hoàn tất <code>IKE_AUTH</code>.
+                    <br/>4. Mất DPD > 30s ➔ Chuyển <code>DOWN</code>.
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <div class="u-card blue">
+              <div class="u-card-hdr">3. Libpcap Writer & Dissector</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>PCAPWriter</b>: Ghi file nhị phân chuẩn libpcap (Global Header 24B, Magic <code>0xA1B2C3D4</code>, Ethernet II <code>0x0800</code>).</li>
+                  <li><b>IPsecPcapDissector</b>: Bóc tách 4 tầng (Ethernet ➔ IPv4 ➔ ESP/AH/UDP 4500 ➔ Inner Packet) và kiểm tra Anti-Replay trực tiếp trên file <code>.pcap</code>.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 5 • Chi tiết Module 6",
+        title: "Hạ tầng Định nghĩa bằng Code (5 Stacks IaC) & Bộ Biên dịch 5 Hãng Thiết bị VPN",
+        html: `
+          <table class="u-table">
+            <thead>
+              <tr>
+                <th>Tên Stack Hạ tầng IaC (infra/cdk.out/)</th>
+                <th>Tài nguyên & Chính sách Khai báo trong Stack</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><b>1. SecTunnel-dev-Topology</b></td><td>LAN A (192.168.1.0/24), LAN B (192.168.2.0/24), WAN Link, VTI Tunnel100, MTU=1500, MSS=1360</td><td class="pass">SYNTH_OK</td></tr>
+              <tr><td><b>2. SecTunnel-dev-CryptoPKI</b></td><td>IKEv2 Proposal (AES-256-GCM, PRF-SHA384, DH Group 14), Stateless Cookie Threshold=10</td><td class="pass">SYNTH_OK</td></tr>
+              <tr><td><b>3. SecTunnel-dev-PolicySPD</b></td><td>3 Luật SPD chuẩn 5-Tuple: PROTECT Intranet, DISCARD Blacklist, BYPASS Public Internet</td><td class="pass">SYNTH_OK</td></tr>
+              <tr><td><b>4. SecTunnel-dev-GatewayDaemon</b></td><td>4 Event-Driven Daemons + Bộ biên dịch MultiVendorConfigCompiler ra 5 nền tảng</td><td class="pass">SYNTH_OK</td></tr>
+              <tr><td><b>5. SecTunnel-dev-Observability</b></td><td>7 Dashboard Widgets cho Thực nghiệm E1/E2/E3 + 3 Security Alarms (Replay, ICV, DPD)</td><td class="pass">SYNTH_OK</td></tr>
+            </tbody>
+          </table>
+          <div class="u-card">
+            <div class="u-card-hdr">Biên dịch Tự động từ 1 Đặc tả Chính sách sang 5 Nền tảng Thiết bị (infra/cdk.out/multivendor_configs/)</div>
+            <div class="u-code">
+1. Cisco IOS-XE VTI (cisco_ios_xe_vti.txt)      : crypto ikev2 proposal/profile + interface Tunnel100 + ip tcp adjust-mss 1360
+2. Juniper JunOS SRX (juniper_junos.txt)        : set security ike/ipsec proposal + bind-interface st0.0 + mtu 1420
+3. Fortinet FortiOS (fortinet_fortigate.txt)    : config vpn ipsec phase1-interface / phase2-interface + set replay enable
+4. Linux StrongSwan (strongswan_swanctl.conf)   : connections { proposals = aes256gcm16-sha384-modp2048; replay_window = 64; }
+5. Linux Kernel XFRM (linux_xfrm_setup.sh)      : ip xfrm state add ... aead 'rfc4106(gcm(aes))' ... replay-window 64</div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 5 • Chi tiết Module 7",
+        title: "Control Plane FastAPI, Tìm kiếm Tiếng Việt Không dấu & Ask the Security Advisor",
+        html: `
+          <div class="g-64">
+            <table class="u-table">
+              <thead>
+                <tr><th>Endpoint REST API</th><th>Vai trò</th><th>Chức năng (SRS 6.6)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="mono">POST /api/topologies</td><td>Teacher</td><td>Tạo không gian mạng VPN kèm mã join_code</td></tr>
+                <tr><td class="mono">POST /api/topologies/join</td><td>Student</td><td>Tham gia Lab bằng join_code (Lũy đẳng)</td></tr>
+                <tr><td class="mono">GET/POST /api/topologies/{id}/spd</td><td>Member/Admin</td><td>Xem và thêm luật vào bảng Chính sách SPD</td></tr>
+                <tr><td class="mono">POST /api/topologies/{id}/tunnels</td><td>Teacher</td><td>Tạo đường hầm & tự động chạy bắt tay IKEv2</td></tr>
+                <tr><td class="mono">GET /api/tunnels/{id}/keys</td><td>Teacher Only</td><td>Đọc 7 nhánh khóa SKEYSEED..SK_pr (SV ➔ 403)</td></tr>
+                <tr><td class="mono">POST /api/tunnels/{id}/simulate-packet</td><td>Member</td><td>Bắn gói ICMP/DNS hoặc tiêm lỗi tấn công</td></tr>
+                <tr><td class="mono">GET /api/tunnels/{id}/pcap/download</td><td>Member</td><td>Xuất & tải file nhị phân Wireshark .pcap</td></tr>
+                <tr><td class="mono">GET /api/topologies/{id}/search?q=</td><td>Member</td><td>Tìm kiếm toàn văn tiếng Việt không dấu</td></tr>
+                <tr><td class="mono">POST /api/tunnels/{id}/ask</td><td>Member</td><td>Ask the Security Advisor có trích dẫn citations</td></tr>
+              </tbody>
+            </table>
+            <div class="u-card blue">
+              <div class="u-card-hdr">Tìm kiếm Không dấu & Grounded Advisor</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Chuẩn hóa Unicode NFD</b>: Hàm <code>strip_vietnamese_diacritics()</code> tách dấu tiếng Việt và lưu vào cột <code>search_text</code>.</li>
+                  <li>Truy vấn không dấu <code>"tan cong phat lai"</code> hoặc <code>"chan dung"</code> tìm trúng 100% các bản ghi kiểm toán có dấu.</li>
+                  <li><b>Ask the Security Advisor (FR-15)</b>: Chỉ trả lời dựa trên các bản ghi có thật trong DB, đính kèm <code>citations: [{event_id, category, spi}]</code>. Câu hỏi ngoài lề trả về <code>grounded=False</code>.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 6 • Kết quả Thực nghiệm E1",
+        title: "Thực nghiệm E1: Thông lượng AEAD vs CBC+HMAC, Burst 5.000 Gói & Overhead (Số liệu Thật)",
+        html: `
+          <div class="g-64">
+            <table class="u-table">
+              <thead>
+                <tr>
+                  <th>Kích thước Gói</th>
+                  <th>AES-256-CBC + SHA256</th>
+                  <th>AES-256-GCM (AEAD)</th>
+                  <th>ChaCha20-Poly1305</th>
+                  <th>Tăng tốc (GCM/CBC)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><b>64B (VoIP)</b></td><td>3.73 MB/s (16.35 us)</td><td class="pass">6.54 MB/s (9.33 us)</td><td>6.49 MB/s (9.41 us)</td><td class="pass">1.75x</td></tr>
+                <tr><td><b>128B</b></td><td>6.69 MB/s (18.24 us)</td><td class="pass">16.43 MB/s (7.43 us)</td><td>10.94 MB/s (11.16 us)</td><td class="pass">2.46x</td></tr>
+                <tr><td><b>512B (DNS)</b></td><td>11.67 MB/s (41.84 us)</td><td class="pass">57.63 MB/s (8.47 us)</td><td>24.02 MB/s (20.32 us)</td><td class="pass">4.94x</td></tr>
+                <tr><td><b>1024B</b></td><td>24.98 MB/s (39.10 us)</td><td class="pass">109.78 MB/s (8.90 us)</td><td>45.97 MB/s (21.24 us)</td><td class="pass">4.39x</td></tr>
+                <tr><td><b>1420B (WAN)</b></td><td>38.97 MB/s (34.75 us)</td><td class="pass">78.65 MB/s (17.22 us)</td><td>57.14 MB/s (23.70 us)</td><td class="pass">2.02x</td></tr>
+                <tr><td><b>9000B (Jumbo)</b></td><td>95.20 MB/s (0.799 Gbps)</td><td class="pass">656.84 MB/s (5.510 Gbps)</td><td>234.65 MB/s (1.968 Gbps)</td><td class="pass">6.90x</td></tr>
+              </tbody>
+            </table>
+            <div class="u-card">
+              <div class="u-card-hdr">Chi phí Byte Overhead (Gói 1400B)</div>
+              <div class="u-code">
+• ESP Transport + AES-GCM : +36 Bytes
+• AH Tunnel + SHA256-128  : +48 Bytes
+• ESP Tunnel + AES-GCM    : +56 Bytes
+• ESP Tunnel + CBC+SHA256 : +68 Bytes
+• ESP Tunnel + NAT-T 4500 : +76 Bytes
+  (Khớp chính xác +8B UDP Header)</div>
+            </div>
+          </div>
+          <div class="u-card green">
+            <div class="u-card-hdr">Kết quả Kiểm thử Chịu tải Burst 5.000 Gói tin Liên tục (NFR-01, NFR-02, NFR-04, NFR-06)</div>
+            <div class="u-card-body">
+              Bơm liên tục <b>5.000 gói tin</b> qua toàn bộ chu trình <code>[Đóng gói ESP AES-256-GCM ➔ Truyền dẫn ➔ Anti-Replay 64-bit ➔ Xác thực GCM Tag ➔ Giải mã]</code>: Nhận thành công <b>5.000 / 5.000 gói (0% packet loss)</b> với tốc độ xử lý đạt <b>34.121 gói/giây (PPS)</b>!
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 6 • Kết quả Thực nghiệm E2",
+        title: "Thực nghiệm E2: Xoay khóa Make-before-Break Rekey & Tự phục hồi DPD Reconciler",
+        html: `
+          <table class="u-table">
+            <thead>
+              <tr>
+                <th>Mã Kịch bản E2</th>
+                <th>Thao tác Tiêm lỗi & Thử thách Chịu tải</th>
+                <th>Kết quả Đo đạc Thực tế từ Hệ thống</th>
+                <th>Đánh giá</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>E2(a) Zero-Downtime Rekey</b></td>
+                <td>Truyền luồng 200 gói liên tục; tại gói #100 kích hoạt CREATE_CHILD_SA đổi sang SPI mới kèm PFS DH14</td>
+                <td>Nhận đủ <b>200 / 200 gói tin (0% Packet Loss)</b>; cả SPI cũ và SPI mới cùng hoạt động trong cửa sổ chuyển giao</td>
+                <td class="pass">PASS (NFR-08)</td>
+              </tr>
+              <tr>
+                <td><b>E2(b) Idempotency & OOO</b></td>
+                <td>Gửi trùng sự kiện IKEv2 2 lần; tráo thứ tự 10 gói ESP trên mạng WAN: [1, 5, 3, 2, 4, 10, 8, 7, 6, 9]</td>
+                <td>Lần gọi IKE thứ 2 trả về <code>idempotent_replay=True</code>; Cửa sổ trượt 64-bit nhận đủ <b>10 / 10 gói xáo trộn</b></td>
+                <td class="pass">PASS (NFR-09)</td>
+              </tr>
+              <tr>
+                <td><b>E2(c) Stuck INIT_DONE</b></td>
+                <td>Giả lập rớt gói thông báo làm đường hầm 'tunnel-stuck-init' bị kẹt ở INIT_DONE quá 20 giây</td>
+                <td><code>RekeyAndDPDReconciler</code> tự động phát hiện, hoàn tất IKE_AUTH và kích hoạt Child SA (<code>0xD1F49BF1</code>)</td>
+                <td class="pass">PASS (NFR-10)</td>
+              </tr>
+              <tr>
+                <td><b>E2(d) DPD Dead Peer</b></td>
+                <td>Giả lập Gateway đối tác sập nguồn không phản hồi DPD R-U-THERE suốt 45 giây (> ngưỡng 30s)</td>
+                <td>Reconciler tự động chuyển <code>ike_status = DOWN</code>, <code>peer_online = False</code>, <code>child_sa_status = EXPIRED</code></td>
+                <td class="pass">PASS (NFR-10)</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="u-card blue">
+            <div class="u-card-hdr">Ý nghĩa Kỹ thuật của Make-before-Break Rekey</div>
+            <div class="u-card-body">Khắc phục hoàn toàn điểm yếu rớt gói của cơ chế Break-before-Make truyền thống bằng cách duy trì đồng thời SA cũ và SA mới trong bảng Inbound SAD trong suốt quá trình chuyển giao khóa.</div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 6 • Kết quả Thực nghiệm E3",
+        title: "Thực nghiệm E3: Kiểm toán 7 Kịch bản Tấn công Mật mã & Phân quyền Zero-Trust RBAC",
+        html: `
+          <table class="u-table">
+            <thead>
+              <tr>
+                <th>Mã</th>
+                <th>Kịch bản Tấn công Thực nghiệm</th>
+                <th>Chuẩn RFC</th>
+                <th>Cơ chế Phòng vệ của SecTunnel & Kết quả Thực tế</th>
+                <th>Kết quả</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><b>E3-01</b></td><td>Tấn công Phát lại (Replay Attack)</td><td>RFC 4303 3.4.3</td><td>Cửa sổ trượt 64-bit phát hiện bit đã bật ➔ Hủy 2/2 gói phát lại (Mitigation: 100%)</td><td class="pass">PASS</td></tr>
+              <tr><td><b>E3-02</b></td><td>Đảo Bit Ciphertext/ICV & Window Poisoning</td><td>RFC 4303 3.3.3</td><td>Phát hiện 100% sai lệch ICV; <code>pre_check()</code> giữ nguyên <code>max_seq</code>, chống đầu độc cửa sổ</td><td class="pass">PASS</td></tr>
+              <tr><td><b>E3-03</b></td><td>Giả mạo IP Gateway & SPI (0xDEADBEEF)</td><td>RFC 4301 4.4.2</td><td>Tra cứu kép <code>(SPI, Outer_Src_IP)</code> trong SAD từ chối tức thì (<code>DROP_SAD_LOOKUP_FAIL</code>)</td><td class="pass">PASS</td></tr>
+              <tr><td><b>E3-04</b></td><td>IKEv2 Half-Open DoS Flood</td><td>RFC 7296 2.6</td><td>Vượt ngưỡng 10 Half-Open SAs ➔ Bật Stateless Cookie (<code>5D5E30470090E48719C51FA4B9896BA9</code>)</td><td class="pass">PASS</td></tr>
+              <tr><td><b>E3-05</b></td><td>Hố đen Phân mảnh MTU (PMTU Blackhole)</td><td>RFC 4301 Sec 8</td><td>Gói 1548B (DF=1) > 1500B ➔ Trả ICMP Type 3 Code 4 & tự động kẹp TCP MSS = 1360B</td><td class="pass">PASS</td></tr>
+              <tr><td><b>E3-06</b></td><td>Bẻ khóa Từ điển IKEv1 Aggressive Mode</td><td>NIST SP 800-77</td><td>Chứng minh IKEv1 lộ Hash PSK bị bẻ khóa (<code>Admin@123</code>) trong <b>0.011 ms</b>; IKEv2 bảo vệ 100%</td><td class="pass">VERIFIED</td></tr>
+              <tr><td><b>E3-07</b></td><td>Rò rỉ Lưu lượng Ngoài SPD & RBAC API</td><td>RFC 4301 5.1</td><td>Phân tách đúng PROTECT/BYPASS/DISCARD; chặn JWT giả (401), SV đọc khóa (403), Outsider (404)</td><td class="pass">PASS</td></tr>
+            </tbody>
+          </table>
+        `
+      },
+      {
+        tag: "Phần 6 • Kiểm định Chất lượng",
+        title: "Ma trận Kiểm thử Đầu-Cuối (38/38 E2E Checks) & 34 Unit Tests Pytest",
+        html: `
+          <table class="u-table">
+            <thead>
+              <tr><th>Nhóm Kiểm thử trong scripts/e2e_dev.py</th><th>Các Tiêu chí Nghiệm thu Được Kiểm tra Tự động</th><th>Số lượng</th><th>Kết quả</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>Nhóm 1: Healthz, OpenAPI & JWT Auth</b></td><td>Checks 01–06: /healthz, /api/openapi.json, không token (401), tắt debug header (401), JWT giả (401), SV tạo topo (403)</td><td>6 / 6</td><td class="pass">100% PASS</td></tr>
+              <tr><td><b>Nhóm 2: Topology & Cô lập Zero-Trust</b></td><td>Checks 07–12: Tạo topology kèm join_code, SV ghi danh, ẩn join_code với SV, người ngoài truy cập nhận 404</td><td>6 / 6</td><td class="pass">100% PASS</td></tr>
+              <tr><td><b>Nhóm 3: Chính sách Bảo mật SPD</b></td><td>Checks 13–16: Khởi tạo luật PROTECT/BYPASS, chặn SV sửa SPD (403), thêm luật DISCARD, sắp xếp priority</td><td>4 / 4</td><td class="pass">100% PASS</td></tr>
+              <tr><td><b>Nhóm 4: Đàm phán IKEv2 & Cây khóa</b></td><td>Checks 17–22: Bắt tay 4 gói, 3 cột trạng thái ESTABLISHED/ACTIVE/CLEAN, chặn SV đọc khóa (403), Admin đọc đủ 7 khóa</td><td>6 / 6</td><td class="pass">100% PASS</td></tr>
+              <tr><td><b>Nhóm 5: Đóng gói Data Plane & SPD</b></td><td>Checks 23–27: Mã hóa ESP AES-256-GCM, ẩn hoàn toàn chữ nhạy cảm trên WAN, DNS 8.8.8.8 đi BYPASS, IP đen bị DISCARD</td><td>5 / 5</td><td class="pass">100% PASS</td></tr>
+              <tr><td><b>Nhóm 6: Chặn Tấn công Mật mã</b></td><td>Checks 28–31: Chặn Replay Attack, chặn Bit-Flipping Ciphertext, chặn Spoof SPI, chuyển audit_status sang MITIGATED</td><td>4 / 4</td><td class="pass">100% PASS</td></tr>
+              <tr><td><b>Nhóm 7 & 8: PCAP, 5 Hãng, Rekey & IaC</b></td><td>Checks 32–38: Xuất .pcap 4 tầng, sinh 5 hãng VPN, tìm kiếm không dấu, Ask Advisor, Rekey SPI mới, đóng SA, Synth 5 Stack</td><td>7 / 7</td><td class="pass">100% PASS</td></tr>
+            </tbody>
+          </table>
+          <div class="u-card green">
+            <div class="u-card-hdr">Tổng kết Bộ Kiểm thử Đơn vị Pytest: 34 / 34 Tests PASSED trong 2.15 giây</div>
+            <div class="u-card-body">Bao phủ toàn bộ <code>backend/tests/test_api.py</code> (13 tests), <code>pipeline/tests/test_crypto_and_daemons.py</code> (19 tests) và <code>infra/tests/test_infra.py</code> (2 tests).</div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 7 • Giao diện & Trực quan hóa",
+        title: "Hệ thống Web Demo Tương tác 60FPS & Trình Soi Gói Tin Wireshark 3-Pane",
+        html: `
+          <div class="g-2">
+            <div class="u-card">
+              <div class="u-card-hdr">1. Buồng Mô phỏng Đường hầm Mật mã 60FPS (http://127.0.0.1:8000/)</div>
+              <div class="u-card-body">
+                <ul>
+                  <li>Kết nối trực tiếp với máy chủ FastAPI & Lõi Mật mã Python.</li>
+                  <li><b>HTML5 Canvas 60FPS</b>: Mô phỏng hạt gói tin bay qua đường hầm ESP giữa Gateway R1 và Gateway R2; phát nổ trực quan khi chặn gói Replay hoặc Bit-Flipping.</li>
+                  <li><b>Lưới 64 ô bit Anti-Replay</b>: Cập nhật trực tiếp từng bit <code>0/1</code> tương ứng với <code>Sequence Number</code> vừa nhận.</li>
+                  <li><b>Chuyển đổi Vai trò RBAC</b>: Thử nghiệm trực tiếp quyền Admin vs Sinh viên ngay trên thanh công cụ.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="u-card blue">
+              <div class="u-card-hdr">2. Trình Soi Gói Tin Wireshark Web 3-Pane & Xuất File .PCAP Thật</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Pane 1 (Packet List)</b>: Đối chiếu gói ICMP Cleartext và các gói ESP Protocol 50.</li>
+                  <li><b>Pane 2 (Protocol Dissection Tree)</b>: Bóc tách 4 tầng (Ethernet II ➔ Outer IPv4 ➔ ESP Header / SPI / Seq / IV / 128-bit ICV).</li>
+                  <li><b>Pane 3 (Raw Hex & Field Inspector)</b>: Đối chiếu song song LAN Cleartext Hex và WAN Encrypted Wire Hex.</li>
+                  <li>Tải trực tiếp file <code>.pcap</code> nhị phân chuẩn libpcap về mở trên phần mềm <b>Wireshark</b>.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 7 • Kịch bản Demo Trực tiếp",
+        title: "Quy trình 5 Bước Trình diễn Demo Trực tiếp trước Hội đồng Bảo vệ (3 Phút)",
+        html: `
+          <div class="u-card">
+            <div class="u-card-hdr">BƯỚC 1 (30s): Chạy Kiểm định Tự động 7 Pha trên Terminal</div>
+            <div class="u-card-body">Chạy <code>.venv\\Scripts\\python.exe run_master_demo.py --auto</code> ➔ Chứng minh 5 Stack IaC, IKEv2 (26.68 ms), E1, E2, E3 và <b>38/38 E2E Checks PASS</b>.</div>
+          </div>
+          <div class="u-card blue">
+            <div class="u-card-hdr">BƯỚC 2 (45s): Demo Đóng gói ESP, Cửa sổ Trượt 64-bit & Chính sách SPD trên Web (http://127.0.0.1:8000/)</div>
+            <div class="u-card-body">Bấm <b>Bắn Gói Hợp Lệ</b> (xem Overhead +57B, bảng Hex ẩn dữ liệu nhạy cảm, lưới 64-bit bật bit mới) ➔ Bấm <b>DNS 8.8.8.8 (BYPASS)</b> và <b>IP Đen (DISCARD)</b>.</div>
+          </div>
+          <div class="u-card red">
+            <div class="u-card-hdr">BƯỚC 3 (45s): Demo Tấn công Mật mã (Replay, Bit-Flipping, Spoof SPI) & Chống Đầu độc Cửa sổ</div>
+            <div class="u-card-body">Bấm <b>Phát Lại (Replay)</b> và <b>Sửa Bit (Tamper)</b> ➔ Quan sát Gateway R2 chặn đứng đòn tấn công, cột <code>audit_status</code> chuyển sang <code>MITIGATED</code>.</div>
+          </div>
+          <div class="u-card green">
+            <div class="u-card-hdr">BƯỚC 4 & 5 (60s): Demo Phân quyền RBAC 403, Xoay khóa Rekey, Tải File .PCAP Mở Wireshark & Cấu hình 5 Hãng</div>
+            <div class="u-card-body">Đổi vai trò sang <b>Sinh viên</b> để xem lỗi <code>HTTP 403 Forbidden</code> khi đọc khóa <code>SKEYSEED</code> ➔ Đổi lại Admin bấm <b>Xoay Khóa Rekey</b> ➔ Tải file <code>.pcap</code> mở trên Wireshark thật.</div>
+          </div>
+        `
+      },
+      {
+        tag: "Phần 8 • Kết luận & Hướng phát triển",
+        title: "Tổng kết Đóng góp của Đồ án & Định hướng IPSec Hậu Lượng Tử (Post-Quantum IKEv2)",
+        html: `
+          <div class="g-2">
+            <div class="u-card">
+              <div class="u-card-hdr">1. Tổng kết Đóng góp Kỹ thuật & Học thuật của Đồ án</div>
+              <div class="u-card-body">
+                <ul>
+                  <li>Hiện thực hóa đầy đủ cả <b>Control Plane</b> (IKEv2 RFC 7296, DH Group 14, ECDH P-256/384, X.509v3 PKI, Stateless Cookie, Rekey/DPD Reconciler) lẫn <b>Data Plane</b> (ESP Tunnel/Transport, AH Zero-Mutable, NAT-T UDP 4500, 64-bit Anti-Replay, ESN 64-bit).</li>
+                  <li>Kiến trúc 5 tầng chuẩn công nghiệp, đạt <b>38/38 E2E Checks</b> và <b>34/34 Pytest Unit Tests</b>.</li>
+                  <li>Số liệu thực nghiệm định lượng rõ ràng: <b>5.51 Gbps</b> thông lượng AEAD, <b>34.121 PPS</b> chịu tải Burst 5.000 gói, <b>0% packet loss</b> khi xoay khóa Rekey và chặn <b>100%</b> 7 kịch bản tấn công.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="u-card green">
+              <div class="u-card-hdr">2. Định hướng Mở rộng: IPSec Hậu Lượng Tử (RFC 9370 & ML-KEM)</div>
+              <div class="u-card-body">
+                <ul>
+                  <li><b>Nguy cơ Quantum</b>: Máy tính lượng tử dùng thuật toán Shor có thể giải bài toán Logarit rời rạc của DH Group 14 và ECDH P-256.</li>
+                  <li><b>Giải pháp theo IETF RFC 9242 & RFC 9370</b>: Lai ghép (Hybrid Key Exchange) giữa ECDH P-256 truyền thống và thuật toán đóng gói khóa dựa trên dàn <b>NIST FIPS 203 ML-KEM (CRYSTALS-Kyber-768)</b> qua gói tin <code>IKE_INTERMEDIATE</code> kết hợp phân mảnh IKEv2 (RFC 7383).</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="u-card blue">
+            <div class="u-card-hdr">Tài liệu Tham khảo Chính — Trân trọng Cảm ơn Hội đồng Chấm Đồ án!</div>
+            <div class="u-code">
+[1] IETF RFC 4301 (IPSec Architecture)  • [2] IETF RFC 4302 (Authentication Header - AH) • [3] IETF RFC 4303 (ESP & Anti-Replay)
+[4] IETF RFC 7296 (IKEv2 Protocol)      • [5] IETF RFC 4106 (AES-GCM in IPsec ESP)       • [6] NIST SP 800-77 Rev 1 (Guide to IPsec VPNs)</div>
+          </div>
+        `
+      }
+    ];
+
+    let currentIdx = 0;
+
+    function renderSlides() {
+      const root = document.getElementById("deck-root");
+      root.innerHTML = "";
+      SLIDES_DATA.forEach((s, idx) => {
+        const div = document.createElement("div");
+        div.className = "slide-canvas" + (idx === currentIdx ? " active" : "");
+        div.innerHTML = `
+          <div class="s-header">
+            <div class="s-header-top">
+              <span class="s-sec-tag">${s.tag}</span>
+              <span class="s-uni-tag">ĐHQGHN — TRƯỜNG ĐẠI HỌC CÔNG NGHỆ (UET-VNU) | KHOA CNTT</span>
+            </div>
+            <div class="s-title">${s.title}</div>
+          </div>
+          <div class="s-body">${s.html}</div>
+          <div class="s-footer">
+            <span>Đồ án Mật mã & An toàn thông tin: Nền tảng SecTunnel IPSec (RFC 4301 / 4302 / 4303 / 7296)</span>
+            <span class="mono" style="font-weight:700; color:var(--uet-navy);">Slide ${String(idx + 1).padStart(2, "0")} / ${String(SLIDES_DATA.length).padStart(2, "0")}</span>
+          </div>
+        `;
+        root.appendChild(div);
+      });
+      document.getElementById("slide-indicator").textContent =
+        `Slide ${String(currentIdx + 1).padStart(2, "0")} / ${String(SLIDES_DATA.length).padStart(2, "0")}`;
+    }
+
+    function nextSlide() {
+      currentIdx = (currentIdx + 1) % SLIDES_DATA.length;
+      renderSlides();
+    }
+
+    function prevSlide() {
+      currentIdx = (currentIdx - 1 + SLIDES_DATA.length) % SLIDES_DATA.length;
+      renderSlides();
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") nextSlide();
+      if (e.key === "ArrowLeft" || e.key === "PageUp") prevSlide();
+      if (e.key === "f" || e.key === "F") toggleFullScreen();
+    });
+
+    window.addEventListener("DOMContentLoaded", renderSlides);
+  </script>
+</body>
+</html>

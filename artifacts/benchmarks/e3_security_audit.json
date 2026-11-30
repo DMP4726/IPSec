@@ -34,7 +34,7 @@
       "scenario": "IKEv2 Half-Open DoS Flood & Stateless Cookie Challenge",
       "rfc_reference": "RFC 7296 Section 2.6",
       "status": "PASS",
-      "cookie_challenge_hex": "8B26552BFD0F559EE3BFE9ACD310F742"
+      "cookie_challenge_hex": "5D5E30470090E48719C51FA4B9896BA9"
     },
     {
       "id": "E3-05",
@@ -48,7 +48,7 @@
       "scenario": "IKEv1 Aggressive Mode Offline PSK Crack vs IKEv2 Encrypted Auth",
       "rfc_reference": "NIST SP 800-77 Rev 1 Section 4.2",
       "cracked_ikev1_psk": "Admin@123",
-      "crack_time_ms": 0.014,
+      "crack_time_ms": 0.011,
       "ikev2_protected": true,
       "status": "VULNERABILITY_CONFIRMED_IN_IKEV1"
     },

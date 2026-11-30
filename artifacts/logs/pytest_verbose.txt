@@ -1,0 +1,49 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\MSI\Desktop\IPSec\.venv\Scripts\python.exe
+rootdir: C:\Users\MSI\Desktop\IPSec
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 34 items
+
+backend/tests/test_api.py::test_healthz_and_openapi PASSED               [  2%]
+backend/tests/test_api.py::test_jwt_authentication_and_unauthorized_rejection PASSED [  5%]
+backend/tests/test_api.py::test_join_code_only_visible_to_teacher PASSED [  8%]
+backend/tests/test_api.py::test_student_cannot_create_topology_spd_or_tunnel PASSED [ 11%]
+backend/tests/test_api.py::test_outsider_gets_404_zero_trust PASSED      [ 14%]
+backend/tests/test_api.py::test_teacher_creates_topology_and_student_joins_idempotently PASSED [ 17%]
+backend/tests/test_api.py::test_established_tunnel_has_summary_audit_logs_and_pcap PASSED [ 20%]
+backend/tests/test_api.py::test_keys_endpoint_teacher_only_and_idle_tunnel_409 PASSED [ 23%]
+backend/tests/test_api.py::test_packet_simulation_protect_bypass_and_attack_mitigation PASSED [ 26%]
+backend/tests/test_api.py::test_rekey_and_close_tunnel_lifecycle PASSED  [ 29%]
+backend/tests/test_api.py::test_search_vietnamese_without_diacritics_and_ask_advisor PASSED [ 32%]
+backend/tests/test_api.py::test_ikev2_wire_trace_and_full_7_attack_security_audit_endpoints PASSED [ 35%]
+backend/tests/test_api.py::test_dedicated_web_demo_ui_and_live_experiment_runner_endpoints PASSED [ 38%]
+pipeline/tests/test_crypto_and_daemons.py::test_ikev2_dh_group14_and_prf_plus_key_derivation PASSED [ 41%]
+pipeline/tests/test_crypto_and_daemons.py::test_stateless_cookie_dos_challenge PASSED [ 44%]
+pipeline/tests/test_crypto_and_daemons.py::test_esp_encapsulation_decapsulation_all_suites_modes_and_natt[False-tunnel-aes-256-cbc-sha256] PASSED [ 47%]
+pipeline/tests/test_crypto_and_daemons.py::test_esp_encapsulation_decapsulation_all_suites_modes_and_natt[False-tunnel-aes-256-gcm] PASSED [ 50%]
+pipeline/tests/test_crypto_and_daemons.py::test_esp_encapsulation_decapsulation_all_suites_modes_and_natt[False-tunnel-chacha20-poly1305] PASSED [ 52%]
+pipeline/tests/test_crypto_and_daemons.py::test_esp_encapsulation_decapsulation_all_suites_modes_and_natt[False-transport-aes-256-cbc-sha256] PASSED [ 55%]
+pipeline/tests/test_crypto_and_daemons.py::test_esp_encapsulation_decapsulation_all_suites_modes_and_natt[False-transport-aes-256-gcm] PASSED [ 58%]
+pipeline/tests/test_crypto_and_daemons.py::test_esp_encapsulation_decapsulation_all_suites_modes_and_natt[False-transport-chacha20-poly1305] PASSED [ 61%]
+pipeline/tests/test_crypto_and_daemons.py::test_esp_encapsulation_decapsulation_all_suites_modes_and_natt[True-tunnel-aes-256-cbc-sha256] PASSED [ 64%]
+pipeline/tests/test_crypto_and_daemons.py::test_esp_encapsulation_decapsulation_all_suites_modes_and_natt[True-tunnel-aes-256-gcm] PASSED [ 67%]
+pipeline/tests/test_crypto_and_daemons.py::test_esp_encapsulation_decapsulation_all_suites_modes_and_natt[True-tunnel-chacha20-poly1305] PASSED [ 70%]
+pipeline/tests/test_crypto_and_daemons.py::test_esp_encapsulation_decapsulation_all_suites_modes_and_natt[True-transport-aes-256-cbc-sha256] PASSED [ 73%]
+pipeline/tests/test_crypto_and_daemons.py::test_esp_encapsulation_decapsulation_all_suites_modes_and_natt[True-transport-aes-256-gcm] PASSED [ 76%]
+pipeline/tests/test_crypto_and_daemons.py::test_esp_encapsulation_decapsulation_all_suites_modes_and_natt[True-transport-chacha20-poly1305] PASSED [ 79%]
+pipeline/tests/test_crypto_and_daemons.py::test_ah_zero_mutable_fields_survives_router_ttl_and_tos_changes PASSED [ 82%]
+pipeline/tests/test_crypto_and_daemons.py::test_anti_replay_window_prevents_poisoning_when_icv_fails PASSED [ 85%]
+pipeline/tests/test_crypto_and_daemons.py::test_rekey_reconciler_and_pcap_dissector_roundtrip PASSED [ 88%]
+pipeline/tests/test_crypto_and_daemons.py::test_security_auditor_7_scenarios PASSED [ 91%]
+pipeline/tests/test_crypto_and_daemons.py::test_ikev2_wire_packet_codec_ecdh_x509_pki_and_esn64 PASSED [ 94%]
+infra/tests/test_infra.py::test_synth_all_5_stacks_and_multivendor_outputs PASSED [ 97%]
+infra/tests/test_infra.py::test_multivendor_compiler_syntax_completeness PASSED [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\MSI\Desktop\IPSec\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 34 passed, 1 warning in 2.89s ========================
