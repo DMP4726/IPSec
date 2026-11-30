@@ -251,5 +251,15 @@ def test_dedicated_web_demo_ui_and_live_experiment_runner_endpoints():
         assert sc_res.json()["scenario_id"] == code
         assert sc_res.json()["verdict"] == expected_verdict
 
+    def_hist = client.get(f"/api/tunnels/{tun['id']}/defense-history", headers=S)
+    assert def_hist.status_code == 200
+    dh_data = def_hist.json()
+    assert dh_data["total_attacks_blocked"] >= 7
+    assert dh_data["unique_attack_types_seen"] >= 7
+    assert len(dh_data["accumulated_knowledge"]) >= 7
+    first_kb = dh_data["accumulated_knowledge"][0]
+    assert "attack_method" in first_kb and "attack_mechanism" in first_kb
+    assert "mitigation_measure" in first_kb and "lesson_learned" in first_kb
+
 
 

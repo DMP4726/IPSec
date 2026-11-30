@@ -299,3 +299,42 @@ class AskOut(BaseModel):
     grounded: bool
     answer: Optional[str] = Field(None, description="null khi không tìm thấy dữ liệu trong nhật ký đường hầm")
     citations: List[Citation] = []
+
+
+class AttackHistoryItemOut(BaseModel):
+    id: int
+    tunnel_id: UUID
+    category: str
+    verdict: str
+    severity: str
+    spi: str
+    seq_num: int
+    src_ip: str
+    dst_ip: str
+    created_at: datetime
+    attack_method: str = Field(description="Phương thức tấn công / Tên kịch bản")
+    attack_mechanism: str = Field(description="Cách thức thực hiện của kẻ tấn công trên đường truyền")
+    mitigation_measure: str = Field(description="Biện pháp & cơ chế mật mã ngăn chặn tại Gateway")
+    lesson_learned: str = Field(description="Kinh nghiệm tích lũy & khuyến nghị thiết kế an toàn")
+    rfc_reference: str = Field(description="Chuẩn IETF RFC / NIST đối chiếu")
+    raw_detail: str
+
+
+class AttackKnowledgeSummaryOut(BaseModel):
+    category: str
+    attack_method: str
+    occurrences: int
+    blocked_count: int
+    rfc_reference: str
+    attack_mechanism: str
+    mitigation_measure: str
+    lesson_learned: str
+
+
+class DefenseHistoryReportOut(BaseModel):
+    tunnel_id: UUID
+    total_events: int
+    total_attacks_blocked: int
+    unique_attack_types_seen: int
+    history: List[AttackHistoryItemOut]
+    accumulated_knowledge: List[AttackKnowledgeSummaryOut]

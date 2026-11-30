@@ -38,10 +38,13 @@ from ..deps import get_tunnel_for, require_topology_teacher
 from ..models import (
     AskIn,
     AskOut,
+    AttackHistoryItemOut,
+    AttackKnowledgeSummaryOut,
     AuditEventOut,
     AuditStatus,
     ChildSAStatus,
     Citation,
+    DefenseHistoryReportOut,
     IKEStatus,
     KeyMaterialOut,
     MultiVendorConfigsOut,
@@ -55,6 +58,102 @@ from .topologies import to_tunnel_summary
 
 router = APIRouter(tags=["tunnels & packet sandbox"])
 _negotiator = IKENegotiatorDaemon()
+
+# Cơ sở tri thức phân tích tấn công, biện pháp ngăn chặn và kinh nghiệm tích lũy chuẩn IETF RFC / NIST
+ATTACK_KNOWLEDGE_BASE: dict[str, dict[str, str]] = {
+    "ANTI_REPLAY": {
+        "attack_method": "Tấn công phát lại gói tin (Packet Replay Attack — E3-01)",
+        "attack_mechanism": "Kẻ tấn công Man-in-the-Middle (MITM) nghe lén trên đường WAN, bắt giữ gói tin ESP hợp lệ (ví dụ lệnh chuyển tiền) rồi bơm phát lại nhiều lần vào Gateway R2 nhằm nhân đôi giao dịch mà không cần biết khóa giải mã.",
+        "mitigation_measure": "Gateway R2 kiểm tra trường 32-bit/64-bit Sequence Number qua Cửa sổ trượt Anti-Replay 64-bit (W=64). Nếu seq < max_seq - 63 (quá cũ) hoặc bit tại vị trí (max_seq - seq) trong bitmap đã bật bằng 1, gói bị hủy ngay tại bước pre_check với mã DROP_DUPLICATE_REPLAY.",
+        "lesson_learned": "Kinh nghiệm #1: Mã hóa (Confidentiality) một mình KHÔNG chống được Replay. Bắt buộc bật Anti-Replay Window >= 64 bits (hoặc ESN 64-bit cho đường truyền > 10 Gbps) và không bao giờ cho phép Sequence Number quay vòng (wrap-around) mà không Rekey Child SA.",
+        "rfc_reference": "RFC 4303 Mục 3.4.3",
+    },
+    "ICV_TAMPER": {
+        "attack_method": "Tấn công sửa đổi bit bản mã & Đầu độc cửa sổ trượt (Bit-Flipping & Window Poisoning — E3-02)",
+        "attack_mechanism": "Kẻ tấn công đảo 1 bit trong phần Ciphertext hoặc chữ ký ICV/GCM Tag trên đường truyền WAN, đồng thời có thể giả mạo Sequence Number cực lớn nhằm làm cửa sổ trượt Anti-Replay dịch chuyển sai lệch (Window Poisoning DoS).",
+        "mitigation_measure": "Áp dụng kiến trúc Encrypt-then-MAC / AEAD 2 pha: (1) pre_check(seq) kiểm tra sơ bộ số thứ tự nhưng CHƯA cập nhật bitmap; (2) Tính và đối chiếu thẻ AES-256-GCM Tag 128-bit hoặc HMAC-SHA256-128 bằng hàm thời gian hằng số hmac.compare_digest; (3) Chỉ khi ICV khớp 100% mới gọi commit(seq) và giải mã.",
+        "lesson_learned": "Kinh nghiệm #2: Tuyệt đối KHÔNG cập nhật Anti-Replay Bitmap hoặc giải mã Ciphertext trước khi kiểm tra xong chữ ký ICV. Việc tách 2 pha pre_check/commit chặn đứng đồng thời cả tấn công Chosen-Ciphertext, Timing Side-Channel lẫn Window Poisoning.",
+        "rfc_reference": "RFC 4303 Mục 3.3.3 & RFC 4106",
+    },
+    "SPI_SPOOFING": {
+        "attack_method": "Giả mạo IP Gateway & Chiếm quyền chỉ số SPI (Gateway Spoofing & SPI Hijacking — E3-03)",
+        "attack_mechanism": "Kẻ tấn công gửi gói tin ESP/AH giả mạo địa chỉ IP nguồn của Gateway R1 kèm chỉ số SPI lạ (như 0xDEADBEEF) hoặc SPI đoán mò vào Gateway R2 nhằm gây lỗi tra cứu hoặc chèn lưu lượng giả vào đường hầm.",
+        "mitigation_measure": "Gateway R2 thực hiện tra cứu bảng SAD (Security Association Database) nghiêm ngặt theo bộ khóa (SPI, Outer_Dst_IP, Protocol 50/51) ngay ở bước đầu tiên khi nhận gói. Gói mang SPI không tồn tại bị hủy tức thì (DROP_SAD_LOOKUP_FAIL) trước khi chạm tới bộ giải mã.",
+        "lesson_learned": "Kinh nghiệm #3: Chỉ số SPI 32-bit phải được sinh ngẫu nhiên mật mã (CSPRNG os.urandom) trong quá trình IKE_AUTH / CREATE_CHILD_SA và thu hồi ngay (EXPIRED) sau khi đóng hoặc xoay khóa đường hầm.",
+        "rfc_reference": "RFC 4301 Mục 4.4.2",
+    },
+    "IKEV2_COOKIE_DOS": {
+        "attack_method": "Tấn công từ chối dịch vụ làm ngập bắt tay IKEv2 (Half-Open IKE_SA Flood DoS — E3-04)",
+        "attack_mechanism": "Botnet bắn hàng loạt gói IKE_SA_INIT Request từ hàng nghìn địa chỉ IP nguồn giả mạo nhằm ép Gateway R2 phải cấp phát bộ nhớ trạng thái Half-Open SA và thực hiện phép lũy thừa modulo Diffie-Hellman 2048-bit (pow(g, b, p)) gây cạn kiệt 100% CPU.",
+        "mitigation_measure": "Khi số phiên bán mở (Half-Open SAs) vượt ngưỡng an toàn (Threshold = 10), Gateway R2 kích hoạt cơ chế Stateless Cookie: trả về gói NOTIFY(COOKIE) với Cookie = HMAC-SHA256(Secret, Ni | IPi | SPIi) mà không lưu trạng thái và chưa tính DH. Chỉ khi Client gửi lại đúng Cookie mới cấp phát phiên.",
+        "lesson_learned": "Kinh nghiệm #4: Mọi giao thức đàm phán khóa công khai tốn CPU (DH-2048, ECDH, ML-KEM) bắt buộc phải có chốt chặn xác thực địa chỉ IP không trạng thái (Stateless Cookie Challenge) ở ngay gói đầu tiên.",
+        "rfc_reference": "RFC 7296 Mục 2.6",
+    },
+    "PMTU_CLAMPING": {
+        "attack_method": "Nghẽn hố đen kích thước gói cực đại & Phân mảnh đường hầm (PMTU Blackhole & DF=1 Drop — E3-05)",
+        "attack_mechanism": "Ứng dụng nội bộ gửi gói IP kích thước sát ngưỡng MTU (1478 Bytes) với cờ cấm phân mảnh DF=1. Sau khi cộng thêm +56B..+76B ESP Tunnel overhead, gói vượt quá WAN Path MTU (1500 Bytes) và bị router trung gian âm thầm vứt bỏ gây treo phiên TCP.",
+        "mitigation_measure": "Gateway R1 kiểm tra kích thước gói sau đóng gói (wire_size > wan_path_mtu) khi cờ DF=1: chủ động chặn gói, phát thông điệp ICMP Type 3 Code 4 (Fragmentation Needed, Next-Hop MTU=1500) về máy trạm nguồn để kích hoạt PMTUD, đồng thời áp dụng TCP MSS Clamping xuống 1360 Bytes.",
+        "lesson_learned": "Kinh nghiệm #5: Khi vận hành đường hầm IPSec Tunnel + NAT-T (tốn tới 76 bytes overhead), luôn phải cấu hình TCP MSS Clamping (1360B) tại biên Gateway và bật phân mảnh gói IKEv2 (RFC 7383) cho chứng chỉ X.509v3.",
+        "rfc_reference": "RFC 4301 Mục 8 & RFC 7383",
+    },
+    "IKEV1_VS_IKEV2_AUTH": {
+        "attack_method": "Tấn công từ điển ngoại tuyến bẻ khóa PSK trên IKEv1 Aggressive Mode (Offline PSK Cracking — E3-06)",
+        "attack_mechanism": "Trong giao thức cũ IKEv1 Aggressive Mode, Gateway trả về mã băm xác thực HASH_R kèm định danh IDr ở dạng văn bản rõ (không mã hóa) ngay trong gói số 2. Kẻ tấn công chỉ cần bắt 1 gói tin và chạy vét cạn từ điển ngoại tuyến (crack trúng PSK 'Admin@123' chỉ trong 0.011 ms).",
+        "mitigation_measure": "Loại bỏ hoàn toàn IKEv1 Aggressive Mode; bắt buộc sử dụng IKEv2 (RFC 7296). Trong IKEv2, toàn bộ định danh (IDi/IDr), chứng chỉ số (CERT X.509v3) và chữ ký xác thực (AUTH) ở gói 3 & 4 đều được bọc kín bên trong Encrypted Payload (SK — Payload #46) mã hóa bằng AES-256-GCM.",
+        "lesson_learned": "Kinh nghiệm #6: Không bao giờ gửi thông tin định danh hay giá trị băm phụ thuộc khóa PSK trên kênh chưa được mã hóa. Ưu tiên xác thực bằng chứng chỉ số X.509v3 (ECDSA-P256 / RSA-2048) thay vì mật khẩu PSK tĩnh.",
+        "rfc_reference": "NIST SP 800-77 Rev 1 & RFC 7296",
+    },
+    "SPD_DISCARD": {
+        "attack_method": "Truy cập trái phép vào phân vùng cấm / Máy chủ độc hại (Unauthorized Flow Blocked by SPD — E3-07)",
+        "attack_mechanism": "Máy trạm nội bộ hoặc mã độc cố gắng mở kết nối tới địa chỉ IP nằm trong danh sách đen (198.51.100.250/32) hoặc gửi lưu lượng không được phép qua cổng VPN.",
+        "mitigation_measure": "Bộ phân loại gói tin 5-Tuple SPD (Security Policy Database) đối chiếu tuần tự theo độ ưu tiên (First-Match Priority). Khi khớp luật DISCARD (#20), gói tin bị hủy ngay tại giao diện nội bộ của Gateway R1 (DROPPED_BY_SPD) và ghi nhật ký cảnh báo.",
+        "lesson_learned": "Kinh nghiệm #7: Thiết kế bảng SPD theo nguyên tắc Zero-Trust: đặt các luật chặn tường minh (DISCARD) cho các dải IP độc hại ở độ ưu tiên cao, tiếp theo là luật mã hóa LAN-to-LAN (PROTECT), và kiểm soát chặt lưu lượng Split-Tunnel (BYPASS).",
+        "rfc_reference": "RFC 4301 Mục 5.1",
+    },
+    "SPD_BYPASS": {
+        "attack_method": "Phân tách lưu lượng Internet công cộng qua bộ chọn SPD 5-Tuple (Split-Tunneling Verification — E3-07)",
+        "attack_mechanism": "Máy trạm gửi truy vấn DNS công cộng (8.8.8.8, UDP/17). Nếu cấu hình sai đẩy toàn bộ lưu lượng không cần thiết vào đường hầm ESP sẽ gây quá tải băng thông và tăng độ trễ tại Gateway trung tâm.",
+        "mitigation_measure": "Bộ phân loại 5-Tuple SPD kiểm tra gói tin không thuộc dải Interesting Traffic (192.168.1.0/24 <-> 192.168.2.0/24) nên khớp luật BYPASS (#100) và cho đi thẳng ra Internet với 0 Bytes overhead mật mã.",
+        "lesson_learned": "Kinh nghiệm #8: Mọi gói tin qua Gateway bắt buộc phải khớp 1 trong 3 chính sách SPD (PROTECT, BYPASS, DISCARD); tuyệt đối không tự động mã hóa ngầm lưu lượng ngoài danh mục Interesting Traffic.",
+        "rfc_reference": "RFC 4301 Mục 5.1",
+    },
+    "SPD_5TUPLE_AUDIT": {
+        "attack_method": "Kiểm toán toàn diện 3 luồng chính sách SPD 5-Tuple (PROTECT · BYPASS · DISCARD — E3-07)",
+        "attack_mechanism": "Bơm đồng thời 3 luồng gói tin thử nghiệm: lưu lượng nội bộ nhạy cảm (192.168.1.100 -> 192.168.2.100), lưu lượng DNS công cộng (8.8.8.8) và lưu lượng hướng tới máy chủ độc hại (198.51.100.250).",
+        "mitigation_measure": "Bộ phân loại SPDClassifier xử lý chính xác 100%: mã hóa ESP cho luồng PROTECT (+56B overhead), giữ nguyên văn bản rõ cho luồng BYPASS (0B overhead), và chặn hủy ngay tại biên R1 cho luồng DISCARD.",
+        "lesson_learned": "Kinh nghiệm #7 & #8: Thường xuyên chạy kiểm toán tự động bộ chọn 5-Tuple SPD sau mỗi lần thêm/sửa luật để đảm bảo không có luật BYPASS nào vô tình đứng trước (priority nhỏ hơn) luật PROTECT gây rò rỉ dữ liệu nhạy cảm.",
+        "rfc_reference": "RFC 4301 Mục 5.1",
+    },
+}
+
+
+def resolve_attack_knowledge(category: str, verdict: str, detail: str) -> dict[str, str]:
+    cat_u = (category or "").upper()
+    if cat_u in ATTACK_KNOWLEDGE_BASE:
+        return ATTACK_KNOWLEDGE_BASE[cat_u]
+    if "REPLAY" in cat_u or "REPLAY" in detail.upper():
+        return ATTACK_KNOWLEDGE_BASE["ANTI_REPLAY"]
+    if "TAMPER" in cat_u or "ICV" in cat_u or "CIPHERTEXT" in cat_u:
+        return ATTACK_KNOWLEDGE_BASE["ICV_TAMPER"]
+    if "SPOOF" in cat_u or "DEADBEEF" in detail.upper():
+        return ATTACK_KNOWLEDGE_BASE["SPI_SPOOFING"]
+    if "COOKIE" in cat_u or "DOS" in cat_u:
+        return ATTACK_KNOWLEDGE_BASE["IKEV2_COOKIE_DOS"]
+    if "PMTU" in cat_u or "MTU" in detail.upper():
+        return ATTACK_KNOWLEDGE_BASE["PMTU_CLAMPING"]
+    if "IKEV1" in cat_u or "PSK" in detail.upper():
+        return ATTACK_KNOWLEDGE_BASE["IKEV1_VS_IKEV2_AUTH"]
+    if "DISCARD" in cat_u or verdict == "DROPPED_BY_SPD":
+        return ATTACK_KNOWLEDGE_BASE["SPD_DISCARD"]
+    if "BYPASS" in cat_u or verdict == "BYPASSED_CLEARTEXT":
+        return ATTACK_KNOWLEDGE_BASE["SPD_BYPASS"]
+    return {
+        "attack_method": f"Sự kiện vận hành & bảo vệ đường hầm ({category})",
+        "attack_mechanism": "Lưu lượng hợp lệ hoặc yêu cầu điều khiển IKEv2/Child SA đi qua đường hầm IPSec.",
+        "mitigation_measure": "Đàm phán khóa Diffie-Hellman Group 14 (2048-bit), dẫn xuất 7 khóa prf+ và đóng gói AEAD AES-256-GCM kèm thẻ xác thực 128-bit ICV.",
+        "lesson_learned": "Kinh nghiệm vận hành: Duy trì xoay khóa định kỳ Make-before-Break Child SA Rekey và giám sát nhịp tim DPD 30 giây để đảm bảo tính sẵn sàng 100%.",
+        "rfc_reference": "RFC 4301 · RFC 4303 · RFC 7296",
+    }
 
 
 def status_of(s: TunnelRow) -> TunnelStatusBlock:
@@ -209,6 +308,88 @@ def get_audit_logs(tunnel_id: UUID, user: CurrentUser, db: Database) -> List[Aud
         )
         for ev in s.audit_events
     ]
+
+
+@router.get(
+    "/tunnels/{tunnel_id}/defense-history",
+    summary="Lịch sử tấn công đã bị chặn kèm Phương thức, Cách thức tấn công, Biện pháp ngăn chặn & Kinh nghiệm tích lũy",
+)
+def get_defense_history_and_lessons(tunnel_id: UUID, user: CurrentUser, db: Database) -> DefenseHistoryReportOut:
+    s, _ = get_tunnel_for(db, user, tunnel_id)
+    history_items: List[AttackHistoryItemOut] = []
+    grouped_stats: dict[str, dict] = {}
+    blocked_verdicts = {
+        "DROPPED",
+        "ATTACK_BLOCKED",
+        "DROPPED_BY_SPD",
+        "DROPPED_PMTU_EXCEEDED",
+        "CHALLENGE_ISSUED",
+        "IKEV2_PROTECTED",
+        "VERIFIED",
+    }
+
+    total_blocked = 0
+    for ev in reversed(s.audit_events):
+        kb = resolve_attack_knowledge(ev.category, ev.verdict, ev.detail)
+        is_attack_or_audit = (
+            ev.verdict in blocked_verdicts
+            or "ATTACK" in ev.category.upper()
+            or ev.category.upper() in ATTACK_KNOWLEDGE_BASE
+        )
+        if ev.verdict in blocked_verdicts and ev.category not in ("IKEV2_AUTH", "IKEV2_ESTABLISHED", "ESP_PROTECT", "CHILD_SA_REKEY"):
+            total_blocked += 1
+
+        item = AttackHistoryItemOut(
+            id=ev.id,
+            tunnel_id=ev.tunnel_id,
+            category=ev.category,
+            verdict=ev.verdict,
+            severity=ev.severity,
+            spi=ev.spi,
+            seq_num=ev.seq_num,
+            src_ip=ev.src_ip,
+            dst_ip=ev.dst_ip,
+            created_at=ev.created_at,
+            attack_method=kb["attack_method"],
+            attack_mechanism=kb["attack_mechanism"],
+            mitigation_measure=kb["mitigation_measure"],
+            lesson_learned=kb["lesson_learned"],
+            rfc_reference=kb["rfc_reference"],
+            raw_detail=ev.detail,
+        )
+        history_items.append(item)
+
+        if is_attack_or_audit and ev.category not in ("IKEV2_AUTH", "IKEV2_ESTABLISHED", "ESP_PROTECT", "CHILD_SA_REKEY"):
+            norm_cat = (
+                "ANTI_REPLAY" if "REPLAY" in ev.category.upper()
+                else "ICV_TAMPER" if ("TAMPER" in ev.category.upper() or "ICV" in ev.category.upper())
+                else "SPI_SPOOFING" if "SPOOF" in ev.category.upper()
+                else ev.category.upper()
+            )
+            if norm_cat not in grouped_stats:
+                grouped_stats[norm_cat] = {
+                    "category": norm_cat,
+                    "attack_method": kb["attack_method"],
+                    "occurrences": 0,
+                    "blocked_count": 0,
+                    "rfc_reference": kb["rfc_reference"],
+                    "attack_mechanism": kb["attack_mechanism"],
+                    "mitigation_measure": kb["mitigation_measure"],
+                    "lesson_learned": kb["lesson_learned"],
+                }
+            grouped_stats[norm_cat]["occurrences"] += 1
+            if ev.verdict in blocked_verdicts:
+                grouped_stats[norm_cat]["blocked_count"] += 1
+
+    accumulated = [AttackKnowledgeSummaryOut(**v) for v in grouped_stats.values()]
+    return DefenseHistoryReportOut(
+        tunnel_id=s.id,
+        total_events=len(history_items),
+        total_attacks_blocked=max(total_blocked, s.pkts_dropped),
+        unique_attack_types_seen=len(accumulated),
+        history=history_items,
+        accumulated_knowledge=accumulated,
+    )
 
 
 @router.get("/tunnels/{tunnel_id}/pcap", summary="Xuất và bóc tách file Wireshark PCAP của đường hầm")

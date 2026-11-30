@@ -415,7 +415,16 @@ def simulate_packet_on_tunnel(
     elif res["verdict"] == "ATTACK_BLOCKED":
         tun.pkts_dropped += 1
         tun.audit_status = AuditStatus.MITIGATED.value
-        cat, sev = f"ATTACK_{body.attack_mode.upper()}", "CRITICAL"
+        mode_map = {
+            "replay": ("ANTI_REPLAY", "HIGH"),
+            "tamper_ciphertext": ("ICV_TAMPER", "CRITICAL"),
+            "tamper_icv": ("ICV_TAMPER", "CRITICAL"),
+            "spoof_spi": ("SPI_SPOOFING", "HIGH"),
+        }
+        cat, sev = mode_map.get(body.attack_mode.lower(), (f"ATTACK_{body.attack_mode.upper()}", "CRITICAL"))
+    elif res["verdict"] == "DROPPED_BY_SPD":
+        tun.audit_status = AuditStatus.MITIGATED.value
+        cat, sev = "SPD_DISCARD", "WARNING"
     else:
         cat, sev = f"SPD_{res['spd_action']}", "INFO"
 

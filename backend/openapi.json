@@ -1412,6 +1412,97 @@
         }
       }
     },
+    "/api/tunnels/{tunnel_id}/defense-history": {
+      "get": {
+        "tags": [
+          "tunnels & packet sandbox"
+        ],
+        "summary": "Lịch sử tấn công đã bị chặn kèm Phương thức, Cách thức tấn công, Biện pháp ngăn chặn & Kinh nghiệm tích lũy",
+        "operationId": "get_defense_history_and_lessons_api_tunnels__tunnel_id__defense_history_get",
+        "parameters": [
+          {
+            "name": "tunnel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tunnel Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-debug-role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-Role"
+            }
+          },
+          {
+            "name": "x-debug-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Debug-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefenseHistoryReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tunnels/{tunnel_id}/pcap": {
       "get": {
         "tags": [
@@ -2218,6 +2309,149 @@
         ],
         "title": "AskOut"
       },
+      "AttackHistoryItemOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "tunnel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tunnel Id"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "spi": {
+            "type": "string",
+            "title": "Spi"
+          },
+          "seq_num": {
+            "type": "integer",
+            "title": "Seq Num"
+          },
+          "src_ip": {
+            "type": "string",
+            "title": "Src Ip"
+          },
+          "dst_ip": {
+            "type": "string",
+            "title": "Dst Ip"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "attack_method": {
+            "type": "string",
+            "title": "Attack Method",
+            "description": "Phương thức tấn công / Tên kịch bản"
+          },
+          "attack_mechanism": {
+            "type": "string",
+            "title": "Attack Mechanism",
+            "description": "Cách thức thực hiện của kẻ tấn công trên đường truyền"
+          },
+          "mitigation_measure": {
+            "type": "string",
+            "title": "Mitigation Measure",
+            "description": "Biện pháp & cơ chế mật mã ngăn chặn tại Gateway"
+          },
+          "lesson_learned": {
+            "type": "string",
+            "title": "Lesson Learned",
+            "description": "Kinh nghiệm tích lũy & khuyến nghị thiết kế an toàn"
+          },
+          "rfc_reference": {
+            "type": "string",
+            "title": "Rfc Reference",
+            "description": "Chuẩn IETF RFC / NIST đối chiếu"
+          },
+          "raw_detail": {
+            "type": "string",
+            "title": "Raw Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tunnel_id",
+          "category",
+          "verdict",
+          "severity",
+          "spi",
+          "seq_num",
+          "src_ip",
+          "dst_ip",
+          "created_at",
+          "attack_method",
+          "attack_mechanism",
+          "mitigation_measure",
+          "lesson_learned",
+          "rfc_reference",
+          "raw_detail"
+        ],
+        "title": "AttackHistoryItemOut"
+      },
+      "AttackKnowledgeSummaryOut": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "attack_method": {
+            "type": "string",
+            "title": "Attack Method"
+          },
+          "occurrences": {
+            "type": "integer",
+            "title": "Occurrences"
+          },
+          "blocked_count": {
+            "type": "integer",
+            "title": "Blocked Count"
+          },
+          "rfc_reference": {
+            "type": "string",
+            "title": "Rfc Reference"
+          },
+          "attack_mechanism": {
+            "type": "string",
+            "title": "Attack Mechanism"
+          },
+          "mitigation_measure": {
+            "type": "string",
+            "title": "Mitigation Measure"
+          },
+          "lesson_learned": {
+            "type": "string",
+            "title": "Lesson Learned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "attack_method",
+          "occurrences",
+          "blocked_count",
+          "rfc_reference",
+          "attack_mechanism",
+          "mitigation_measure",
+          "lesson_learned"
+        ],
+        "title": "AttackKnowledgeSummaryOut"
+      },
       "AuditEventOut": {
         "properties": {
           "id": {
@@ -2326,6 +2560,51 @@
           "spi"
         ],
         "title": "Citation"
+      },
+      "DefenseHistoryReportOut": {
+        "properties": {
+          "tunnel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tunnel Id"
+          },
+          "total_events": {
+            "type": "integer",
+            "title": "Total Events"
+          },
+          "total_attacks_blocked": {
+            "type": "integer",
+            "title": "Total Attacks Blocked"
+          },
+          "unique_attack_types_seen": {
+            "type": "integer",
+            "title": "Unique Attack Types Seen"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AttackHistoryItemOut"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "accumulated_knowledge": {
+            "items": {
+              "$ref": "#/components/schemas/AttackKnowledgeSummaryOut"
+            },
+            "type": "array",
+            "title": "Accumulated Knowledge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tunnel_id",
+          "total_events",
+          "total_attacks_blocked",
+          "unique_attack_types_seen",
+          "history",
+          "accumulated_knowledge"
+        ],
+        "title": "DefenseHistoryReportOut"
       },
       "HTTPValidationError": {
         "properties": {

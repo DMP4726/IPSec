@@ -1208,6 +1208,39 @@
           </div>
         </div>
       </div>
+
+      <!-- HỒ SƠ LỊCH SỬ TẤN CÔNG BỊ CHẶN & CƠ SỞ TRI THỨC KINH NGHIỆM TÍCH LŨY -->
+      <div class="cg-box" style="margin-bottom:24px;">
+        <div class="cg-box-header">
+          <div>
+            <div class="cg-box-title">Hồ sơ Lịch sử Ngăn chặn Tấn công &amp; Cơ sở Tri thức Kinh nghiệm Tích lũy (Defense Memory &amp; Lessons Learned)</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">
+              Mỗi khi Gateway chặn đứng một đòn tấn công, hệ thống tự động lưu vết: Phương thức tấn công · Cách thức thực hiện · Biện pháp ngăn chặn · Kinh nghiệm tích lũy theo chuẩn RFC.
+            </div>
+          </div>
+          <div class="cg-action-btns">
+            <span class="cg-badge b-red" id="def-stat-blocked">Đã chặn: 0 vụ tấn công</span>
+            <span class="cg-badge b-cyan" id="def-stat-types">0 dạng tấn công đã ghi nhận</span>
+            <button class="cg-btn cg-btn-card" onclick="loadDefenseHistory()">Làm mới lịch sử</button>
+          </div>
+        </div>
+
+        <div class="cg-grid-12" style="margin-bottom:0;">
+          <div>
+            <div style="font-size:12.5px; font-weight:600; color:var(--primary); margin-bottom:8px;">
+              1. Tổng hợp Kinh nghiệm Phòng thủ Tích lũy theo Dạng Tấn công (Accumulated Defense Playbook)
+            </div>
+            <div id="accumulated-knowledge-box" style="display:flex; flex-direction:column; gap:10px; max-height:460px; overflow-y:auto; padding-right:4px;"></div>
+          </div>
+
+          <div>
+            <div style="font-size:12.5px; font-weight:600; color:var(--ink); margin-bottom:8px;">
+              2. Nhật ký Thời gian thực các Đòn tấn công Đã Bị Chặn tại Gateway (Live Incident &amp; Mitigation Log)
+            </div>
+            <div id="attack-history-timeline-box" style="display:flex; flex-direction:column; gap:10px; max-height:460px; overflow-y:auto; padding-right:4px;"></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- =================================================================== -->
@@ -1799,6 +1832,7 @@
           banner.textContent = `Lưu lượng ngoài SPD (BYPASS văn bản rõ)`;
         }
         await refreshStatus();
+        await loadDefenseHistory();
       } catch (e) {
         alert("Lỗi mô phỏng gói tin: " + e.message);
       }
@@ -1891,6 +1925,7 @@
         detailBox.textContent = `[${auditRes.scenario_id} · ${auditRes.verdict}] ${auditRes.summary}`;
 
         await refreshStatus();
+        await loadDefenseHistory();
         await runAuditSearch();
       } catch (e) {
         alert(`Lỗi thực thi kịch bản ${code}: ` + e.message);
@@ -2175,9 +2210,81 @@ ${cites}`;
       } catch (e) {}
     }
 
+    async function loadDefenseHistory() {
+      const kbBox = document.getElementById("accumulated-knowledge-box");
+      const histBox = document.getElementById("attack-history-timeline-box");
+      if (!kbBox || !histBox) return;
+      try {
+        const data = await apiCall("GET", `/api/tunnels/${ACTIVE_TUNNEL_ID}/defense-history`);
+        document.getElementById("def-stat-blocked").textContent =
+          `Đã chặn: ${data.total_attacks_blocked} vụ tấn công`;
+        document.getElementById("def-stat-types").textContent =
+          `${data.unique_attack_types_seen} dạng tấn công đã tích lũy`;
+
+        kbBox.innerHTML = "";
+        (data.accumulated_knowledge || []).forEach(k => {
+          const card = document.createElement("div");
+          card.style.cssText =
+            "background:var(--tint); border:1px solid var(--border); border-left:4px solid var(--primary); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:6px;";
+          card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-weight:700; font-size:13px; color:var(--primary);">${k.attack_method}</span>
+              <span class="cg-badge b-red">Đã chặn ${k.blocked_count}/${k.occurrences} lần · ${k.rfc_reference}</span>
+            </div>
+            <div style="font-size:12px; line-height:1.5; color:var(--text);">
+              <b style="color:var(--danger);">• Cách thức tấn công:</b> ${k.attack_mechanism}
+            </div>
+            <div style="font-size:12px; line-height:1.5; color:var(--text);">
+              <b style="color:var(--success);">• Biện pháp ngăn chặn:</b> ${k.mitigation_measure}
+            </div>
+            <div style="font-size:12px; line-height:1.5; background:var(--blue-subtle); color:var(--ink); padding:7px 10px; border-radius:7px; font-weight:500;">
+              <b>★ ${k.lesson_learned}</b>
+            </div>
+          `;
+          kbBox.appendChild(card);
+        });
+
+        histBox.innerHTML = "";
+        const attackOnly = (data.history || []).filter(
+          h => !["IKEV2_AUTH", "IKEV2_ESTABLISHED", "ESP_PROTECT", "CHILD_SA_REKEY"].includes(h.category)
+        );
+        const listToRender = attackOnly.length > 0 ? attackOnly : (data.history || []);
+        listToRender.slice(0, 15).forEach(ev => {
+          const isBlocked = ["DROPPED", "ATTACK_BLOCKED", "DROPPED_BY_SPD", "DROPPED_PMTU_EXCEEDED", "CHALLENGE_ISSUED", "IKEV2_PROTECTED"].includes(ev.verdict);
+          const badgeClass = isBlocked ? "b-red" : "b-amber";
+          const borderCol = isBlocked ? "var(--danger)" : "var(--amber)";
+          const timeStr = ev.created_at ? new Date(ev.created_at).toLocaleTimeString("vi-VN") : "";
+
+          const row = document.createElement("div");
+          row.style.cssText =
+            `background:var(--surface); border:1px solid var(--border); border-left:4px solid ${borderCol}; border-radius:10px; padding:11px 14px; display:flex; flex-direction:column; gap:5px;`;
+          row.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="mono" style="font-weight:700; font-size:12px; color:var(--ink);">[Sự kiện #${ev.id} · ${timeStr}] ${ev.category}</span>
+              <span class="cg-badge ${badgeClass}">${ev.verdict} · ${ev.severity} · SPI=${ev.spi}</span>
+            </div>
+            <div style="font-weight:600; font-size:12.5px; color:var(--primary);">
+              Phương thức: ${ev.attack_method} (${ev.rfc_reference})
+            </div>
+            <div style="font-size:12px; color:var(--muted); line-height:1.45;">
+              <b>Chi tiết sự kiện:</b> ${ev.raw_detail}
+            </div>
+            <div style="font-size:12px; color:var(--success); line-height:1.45;">
+              <b>Cơ chế chặn tại Gateway:</b> ${ev.mitigation_measure}
+            </div>
+            <div style="font-size:11.5px; color:var(--amber); line-height:1.45; font-weight:500;">
+              <b>Bài học rút ra:</b> ${ev.lesson_learned}
+            </div>
+          `;
+          histBox.appendChild(row);
+        });
+      } catch (e) {}
+    }
+
     window.addEventListener("DOMContentLoaded", async () => {
       await refreshStatus();
       await sendSimulatedPacket("none", "192.168.2.100", 1);
+      await loadDefenseHistory();
       await loadTunnelKeys();
       await loadIKEWireTrace();
       await loadSPDRules();
